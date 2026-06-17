@@ -1,0 +1,1131 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:camera/camera.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+import '../utils/constants.dart';
+import '../services/connectivity_service.dart';
+import '../services/location_service.dart';
+import '../services/time_service.dart';
+import '../services/watermark_service.dart';
+import '../services/storage_service.dart';
+import '../services/database_service.dart';
+import '../services/map_service.dart';
+import '../models/photo_record.dart';
+import '../widgets/no_internet_overlay.dart';
+import 'gallery_screen.dart';
+
+class CameraScreen extends StatefulWidget {
+  final String category;
+  final String driverName;
+  final String companyName;
+  final bool isFleetMode;
+  final VoidCallback? onOpenGallery; // used by SimpleCameraScaffold
+  final VoidCallback? onOpenSettings; // used by SimpleCameraScaffold
+
+  const CameraScreen({
+    Key? key,
+    required this.category,
+    required this.driverName,
+    required this.companyName,
+    this.isFleetMode = true,
+    this.onOpenGallery,
+    this.onOpenSettings,
+  }) : super(key: key);
+
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends State<CameraScreen> {
+  CameraController? _controller;
+  List<CameraDescription> _cameras = [];
+  bool _isCameraInitialized = false;
+
+  // Zoom parameters
+  double _minZoom = 1.0;
+  double _maxZoom = 1.0;
+  double _currentZoom = 1.0;
+  double _baseZoom = 1.0;
+  bool _showZoomIndicator = false;
+  Timer? _zoomIndicatorTimer;
+
+  // Flash parameters
+  FlashMode _flashMode = FlashMode.auto;
+
+  // Photo session count & thumbnail
+  int _photoCount = 0;
+  File? _thumbnailFile;
+
+  // Capture feedback
+  bool _isFlashing = false;
+
+  // Viewfinder live watermark parameters
+  String _liveAddress = 'Fetching live address...';
+  String _liveGps = 'Fetching GPS coordinates...';
+  String _liveTime = '';
+  Timer? _liveTimeTimer;
+  StreamSubscription<Position>? _gpsSubscription;
+  Position? _currentPosition;
+
+  // Satellite map tile
+  Uint8List? _mapTileBytes;
+  bool _isFetchingMapTile = false;
+
+  // Device orientation tracking
+  StreamSubscription<AccelerometerEvent>? _accelSubscription;
+  int _uiQuarterTurns = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeCamera();
+    _loadLastPhotoThumbnail();
+    _startLiveWatermarkUpdates();
+    _startOrientationListener();
+  }
+
+  void _startOrientationListener() {
+    _accelSubscription = accelerometerEventStream().listen((
+      AccelerometerEvent event,
+    ) {
+      if (!mounted) return;
+      int newTurns = _uiQuarterTurns;
+      if (event.y > 6.0) {
+        newTurns = 0; // Portrait Up
+      } else if (event.y < -6.0) {
+        newTurns = 2; // Portrait Down
+      } else if (event.x > 6.0) {
+        newTurns = 1; // Top points Left
+      } else if (event.x < -6.0) {
+        newTurns = 3; // Top points Right
+      }
+      if (newTurns != _uiQuarterTurns) {
+        setState(() {
+          _uiQuarterTurns = newTurns;
+        });
+      }
+    });
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) {
+        throw CameraException(
+          'NoCameras',
+          'No cameras available on this device.',
+        );
+      }
+
+      // Find back camera
+      int backCameraIndex = _cameras.indexWhere(
+        (cam) => cam.lensDirection == CameraLensDirection.back,
+      );
+      if (backCameraIndex == -1) backCameraIndex = 0;
+      _selectedCameraIndex = backCameraIndex;
+
+      _controller = CameraController(
+        _cameras[_selectedCameraIndex],
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+      );
+
+      await _controller!.initialize();
+
+      // Get zoom levels
+      _minZoom = await _controller!.getMinZoomLevel();
+      _maxZoom = await _controller!.getMaxZoomLevel();
+      _currentZoom = _minZoom;
+
+      if (mounted) {
+        setState(() {
+          _isCameraInitialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error initializing camera: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to initialize camera: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadLastPhotoThumbnail() async {
+    try {
+      final photos = await DatabaseService().getPhotosByCategory(
+        widget.category,
+      );
+      if (photos.isNotEmpty && mounted) {
+        setState(() {
+          _thumbnailFile = File(photos.first.filePath);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading last thumbnail: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    _zoomIndicatorTimer?.cancel();
+    _liveTimeTimer?.cancel();
+    _gpsSubscription?.cancel();
+    _accelSubscription?.cancel();
+    super.dispose();
+  }
+
+  // Zoom Pinch Handlers
+  void _handleScaleStart(ScaleStartDetails details) {
+    _baseZoom = _currentZoom;
+  }
+
+  void _handleScaleUpdate(ScaleUpdateDetails details) {
+    if (_controller == null || !_controller!.value.isInitialized) return;
+
+    double newZoom = _baseZoom * details.scale;
+    newZoom = newZoom.clamp(_minZoom, _maxZoom);
+
+    if (newZoom != _currentZoom) {
+      setState(() {
+        _currentZoom = newZoom;
+        _showZoomIndicator = true;
+      });
+      // Fire and forget to avoid blocking gesture stream
+      _controller!.setZoomLevel(newZoom);
+
+      _zoomIndicatorTimer?.cancel();
+      _zoomIndicatorTimer = Timer(const Duration(seconds: 1), () {
+        if (mounted) {
+          setState(() {
+            _showZoomIndicator = false;
+          });
+        }
+      });
+    }
+  }
+
+  int _selectedCameraIndex = 0;
+
+  Future<void> _switchCamera() async {
+    if (_cameras.length < 2) return;
+
+    _selectedCameraIndex = (_selectedCameraIndex + 1) % _cameras.length;
+    final CameraDescription newCamera = _cameras[_selectedCameraIndex];
+
+    await _controller?.dispose();
+
+    _controller = CameraController(
+      newCamera,
+      ResolutionPreset.veryHigh,
+      enableAudio: false,
+    );
+
+    try {
+      await _controller!.initialize();
+      _minZoom = await _controller!.getMinZoomLevel();
+      _maxZoom = await _controller!.getMaxZoomLevel();
+      _currentZoom = _minZoom;
+
+      if (mounted) {
+        setState(() {});
+      }
+    } catch (e) {
+      debugPrint('Error switching camera: $e');
+    }
+  }
+
+  // Flash Toggle Handlers
+  Future<void> _toggleFlash() async {
+    if (_controller == null || !_controller!.value.isInitialized) return;
+
+    FlashMode newMode;
+    switch (_flashMode) {
+      case FlashMode.auto:
+        newMode = FlashMode.always;
+        break;
+      case FlashMode.always:
+        newMode = FlashMode.off;
+        break;
+      case FlashMode.off:
+      default:
+        newMode = FlashMode.auto;
+        break;
+    }
+
+    try {
+      await _controller!.setFlashMode(newMode);
+      setState(() {
+        _flashMode = newMode;
+      });
+    } catch (e) {
+      debugPrint('Error toggling flash: $e');
+    }
+  }
+
+  IconData _getFlashIcon() {
+    switch (_flashMode) {
+      case FlashMode.always:
+        return Icons.flash_on;
+      case FlashMode.off:
+        return Icons.flash_off;
+      case FlashMode.auto:
+      default:
+        return Icons.flash_auto;
+    }
+  }
+
+  String _getFlashLabel() {
+    switch (_flashMode) {
+      case FlashMode.always:
+        return 'ON';
+      case FlashMode.off:
+        return 'OFF';
+      case FlashMode.auto:
+      default:
+        return 'AUTO';
+    }
+  }
+
+  // Shutter action
+  Future<void> _takePicture() async {
+    if (_controller == null ||
+        !_controller!.value.isInitialized ||
+        _controller!.value.isTakingPicture) {
+      return;
+    }
+
+    try {
+      // 1. Capture the photo
+      final XFile file = await _controller!.takePicture();
+
+      // 2. Play white flash overlay & increment counter
+      setState(() {
+        _isFlashing = true;
+        _photoCount++;
+      });
+
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) {
+          setState(() {
+            _isFlashing = false;
+          });
+        }
+      });
+
+      // 3. Kick off async watermark/save sequence (Fire & Forget)
+      _processPhotoInBackground(
+        originalFile: File(file.path),
+        category: widget.category,
+        position: _currentPosition,
+        address: _liveAddress,
+        mapTileBytes: _mapTileBytes,
+      );
+    } catch (e) {
+      debugPrint('Error capturing photo: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Capture error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _processPhotoInBackground({
+    required File originalFile,
+    required String category,
+    required Position? position,
+    required String address,
+    Uint8List? mapTileBytes,
+  }) async {
+    final String pathToCheck = originalFile.path;
+    DatabaseService.incrementProcessing();
+    try {
+      // 1. Use the passed-in live location if available, otherwise fetch location (fallback)
+      Position? finalPosition = position;
+      String finalAddress = address;
+
+      if (finalPosition == null || finalAddress.startsWith('Fetching')) {
+        final locationData = await LocationService.getLocationWithAddress();
+        if (locationData != null) {
+          finalPosition = locationData['position'] as Position;
+          finalAddress = locationData['address'] ?? 'Address unavailable';
+        }
+      }
+
+      final gpsStr = finalPosition != null
+          ? LocationService.formatPosition(finalPosition)
+          : 'Location unavailable';
+
+      // 2. Fetch NTP Verified Time
+      final verifiedTime = TimeService.getVerifiedTime();
+
+      // 3. Add Watermark using Offscreen Canvas
+      final watermarkedFile = await WatermarkService.addWatermark(
+        imageFile: originalFile,
+        driverName: widget.driverName,
+        category: category,
+        gpsCoordinates: gpsStr,
+        address: finalAddress,
+        companyName: widget.companyName,
+        verifiedTime: verifiedTime,
+        isFleetMode: widget.isFleetMode,
+        mapTileBytes: mapTileBytes,
+      );
+
+      // 4. Save to permanent documents directory
+      final savedPath = await StorageService.saveImageLocally(
+        watermarkedFile,
+        category,
+        widget.driverName,
+      );
+
+      if (savedPath != null) {
+        // 5. Insert final record directly into database (only saved with stamp!)
+        final finalRecord = PhotoRecord(
+          filePath: savedPath,
+          category: category,
+          driverName: widget.driverName,
+          latitude: finalPosition?.latitude ?? 0.0,
+          longitude: finalPosition?.longitude ?? 0.0,
+          address: finalAddress,
+          timestamp: DateFormat('dd-MMM-yyyy hh:mm a').format(verifiedTime),
+          createdAt: DateTime.now().toIso8601String(),
+        );
+        await DatabaseService().insertPhoto(finalRecord);
+
+        // Update the thumbnail with the final watermarked photo file
+        if (mounted) {
+          setState(() {
+            _thumbnailFile = File(savedPath);
+          });
+        }
+      } else {
+        throw Exception("Failed to save image to storage");
+      }
+    } catch (e) {
+      debugPrint('Background processing error for $pathToCheck: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save photo: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      DatabaseService.decrementProcessing();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ConnectivityService().isConnected,
+      builder: (context, isConnected, child) {
+        return Stack(
+          children: [
+            Scaffold(
+              backgroundColor: Colors.black,
+              body: SafeArea(
+                child: !_isCameraInitialized
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Viewfinder
+                          _buildPreview(),
+
+                          // Dark Gradients on top and bottom for UI readability
+                          _buildUIOverlayGradients(),
+
+                          // Top Controls (Close, Category Pill, Flash)
+                          _buildTopBarControls(context),
+
+                          // Zoom Indicator (pinch feedback)
+                          _buildZoomIndicator(),
+
+                          // Visual Flash Feedback Overlay
+                          _buildFlashOverlay(),
+
+                          // Live Viewfinder Watermark Overlay (Mockup styling)
+                          _buildLiveWatermarkOverlay(),
+
+                          // Zoom Preset Buttons (0.5x / 1x / 2x)
+                          _buildZoomPresetButtons(),
+
+                          // Bottom Controls (Gallery, Shutter, Settings/Back)
+                          _buildBottomBarControls(context),
+                        ],
+                      ),
+              ),
+            ),
+            if (!isConnected)
+              NoInternetOverlay(
+                onRetry: () => ConnectivityService().checkInitialConnection(),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPreview() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double screenRatio = constraints.maxWidth / constraints.maxHeight;
+        final double cameraRatio = _controller!.value.aspectRatio;
+
+        // In portrait mode, aspect ratio of camera controller is height/width (landscape aspect ratio)
+        // so to correct for portrait display, we scale it
+        final scale = 1 / (cameraRatio * screenRatio);
+
+        return GestureDetector(
+          onScaleStart: _handleScaleStart,
+          onScaleUpdate: _handleScaleUpdate,
+          behavior: HitTestBehavior.translucent,
+          child: ClipRect(
+            child: Transform.scale(
+              scale: scale < 1 ? 1 / scale : scale,
+              child: Center(child: CameraPreview(_controller!)),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildUIOverlayGradients() {
+    return Positioned.fill(
+      child: Column(
+        children: [
+          Container(
+            height: 120,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black.withOpacity(0.7), Colors.transparent],
+              ),
+            ),
+          ),
+          const Spacer(),
+          Container(
+            height: 160,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [Colors.black.withOpacity(0.7), Colors.transparent],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBarControls(BuildContext context) {
+    return Positioned(
+      top: 16,
+      left: 16,
+      right: 16,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Close button — only shown in fleet mode (simple mode: camera IS home)
+          if (widget.isFleetMode)
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Icon(Icons.close, color: Colors.white, size: 24),
+              ),
+            )
+          else
+            // Settings icon in top-left for simple mode
+            GestureDetector(
+              onTap: widget.onOpenSettings ?? () {},
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Icon(Icons.settings_outlined, color: Colors.white, size: 24),
+              ),
+            ),
+          // Top bar badge: Category label in fleet mode, removed in simple mode
+          if (widget.isFleetMode)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.category,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            const SizedBox(),
+
+          // Flash button
+          GestureDetector(
+            onTap: _toggleFlash,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Row(
+                children: [
+                  Icon(_getFlashIcon(), color: Colors.amber, size: 20),
+                  const SizedBox(width: 4),
+                  Text(
+                    _getFlashLabel(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildZoomIndicator() {
+    if (!_showZoomIndicator) return const SizedBox.shrink();
+    return Positioned(
+      bottom: 120,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.6),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Text(
+            '${_currentZoom.toStringAsFixed(1)}x',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFlashOverlay() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: _isFlashing ? 0.8 : 0.0,
+          duration: const Duration(milliseconds: 50),
+          child: Container(color: Colors.white),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBarControls(BuildContext context) {
+    return Positioned(
+      bottom: 24,
+      left: 24,
+      right: 24,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Left button: camera flip — available in both fleet and simple mode
+          GestureDetector(
+            onTap: _switchCamera,
+            child: Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.5),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white24, width: 2),
+              ),
+              child: const Icon(
+                Icons.flip_camera_ios,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+          ),
+
+          // Shutter Button
+          GestureDetector(
+            onTap: _takePicture,
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 4),
+              ),
+              child: Center(
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Gallery Shortcut with Thumbnail
+          ValueListenableBuilder<bool>(
+            valueListenable: DatabaseService.isProcessingPhoto,
+            builder: (context, isProcessing, child) {
+              return GestureDetector(
+                onTap: isProcessing
+                    ? null
+                    : () {
+                        if (widget.onOpenGallery != null) {
+                          widget.onOpenGallery!();
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const GalleryScreen(),
+                            ),
+                          ).then((_) => _loadLastPhotoThumbnail());
+                        }
+                      },
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isProcessing ? Colors.white30 : Colors.white24,
+                      width: 2,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _thumbnailFile != null && _thumbnailFile!.existsSync()
+                            ? Image.file(_thumbnailFile!, fit: BoxFit.cover)
+                            : const Icon(
+                                Icons.photo_library,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                        if (isProcessing)
+                          Container(
+                            color: Colors.black45,
+                            alignment: Alignment.center,
+                            child: const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Zoom preset buttons: 0.5x · 1x · 2x
+  Widget _buildZoomPresetButtons() {
+    final presets = [if (_minZoom <= 0.5) 0.5, 1.0, 2.0];
+    return Positioned(
+      bottom: 120,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.55),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: presets.map((preset) {
+              final clamped = preset.clamp(_minZoom, _maxZoom);
+              final isActive = (_currentZoom - clamped).abs() < 0.15;
+              return GestureDetector(
+                onTap: () async {
+                  if (_controller == null || !_controller!.value.isInitialized)
+                    return;
+                  final zoom = clamped;
+                  await _controller!.setZoomLevel(zoom);
+                  setState(() => _currentZoom = zoom);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isActive ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    preset == 0.5 ? '.5x' : '${preset.toInt()}x',
+                    style: TextStyle(
+                      color: isActive ? Colors.black : Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _startLiveWatermarkUpdates() async {
+    _updateLiveTime();
+    _liveTimeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _updateLiveTime();
+    });
+
+    // Fire off an initial one-time fetch to get coordinates on screen ASAP
+    Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+          ),
+        )
+        .then((Position initialPosition) {
+          if (!mounted) return;
+          // Only apply if the stream hasn't already provided a more recent position
+          if (_currentPosition == null) {
+            _currentPosition = initialPosition;
+            setState(() {
+              _liveGps = LocationService.formatPosition(initialPosition);
+            });
+            _fetchMapTile(initialPosition.latitude, initialPosition.longitude);
+            LocationService.getAddressFromPosition(initialPosition).then((
+              address,
+            ) {
+              if (mounted && _currentPosition == initialPosition) {
+                setState(() => _liveAddress = address);
+              }
+            });
+          }
+        })
+        .catchError((e) {
+          debugPrint('Initial GPS fetch error: $e');
+        });
+
+    // Start live GPS tracking stream
+    _gpsSubscription =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 5,
+          ),
+        ).listen(
+          (Position position) {
+            _currentPosition = position;
+            final formattedGps = LocationService.formatPosition(position);
+
+            // Update coordinates instantly without waiting for address API
+            if (mounted) {
+              setState(() {
+                _liveGps = formattedGps;
+              });
+            }
+
+            // Fetch map tile (caches after first call)
+            _fetchMapTile(position.latitude, position.longitude);
+
+            // Fetch address asynchronously and update when ready
+            LocationService.getAddressFromPosition(position).then((address) {
+              if (mounted && _currentPosition == position) {
+                setState(() {
+                  _liveAddress = address;
+                });
+              }
+            });
+          },
+          onError: (e) {
+            debugPrint('Live GPS tracking error: $e');
+          },
+        );
+  }
+
+  Future<void> _fetchMapTile(double lat, double lon) async {
+    if (_isFetchingMapTile) return;
+    _isFetchingMapTile = true;
+    try {
+      final bytes = await MapService.getMapTile(lat, lon);
+      if (mounted && bytes != null) {
+        setState(() => _mapTileBytes = bytes);
+      }
+    } finally {
+      _isFetchingMapTile = false;
+    }
+  }
+
+  void _updateLiveTime() {
+    final now = DateTime.now();
+    final formatted = DateFormat('dd-MMM-yyyy hh:mm a').format(now);
+    if (mounted) {
+      setState(() {
+        _liveTime = formatted;
+      });
+    }
+  }
+
+  Widget _buildLiveWatermarkOverlay() {
+    final size = MediaQuery.of(context).size;
+
+    // Always use the physical portrait width for perfect consistency
+    final double bannerWidth = size.width - 32;
+
+    // Scale fonts/spacing relative to the narrow screen edge (390pt baseline).
+    final double scale = size.width / 390.0;
+    final double titleFs = (15.0 * scale).clamp(11.0, 20.0);
+    final double bodyFs = (11.0 * scale).clamp(9.0, 15.0);
+    final double smallFs = (9.5 * scale).clamp(7.5, 13.0);
+    final double pad = (10.0 * scale).clamp(8.0, 16.0);
+    final double iconSz = (13.0 * scale).clamp(11.0, 17.0);
+    // Map thumbnail: fixed square, sized proportionally
+    final double mapSize = (size.width * 0.20).clamp(56.0, 88.0);
+
+    // Text column — built first so IntrinsicHeight can size the map to match.
+    Widget textColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.isFleetMode) ...[
+          Text(
+            widget.companyName.isNotEmpty
+                ? widget.companyName
+                : AppConstants.appBranding,
+            style: TextStyle(
+              color: const Color(0xFFFFB300),
+              fontSize: titleFs,
+              fontWeight: FontWeight.bold,
+              height: 1.15,
+            ),
+          ),
+          SizedBox(height: pad * 0.2),
+          Text(
+            'Category: ${widget.category} | Driver: ${widget.driverName}',
+            style: TextStyle(color: Colors.white, fontSize: bodyFs, height: 1.2),
+          ),
+        ] else ...[
+          Text(
+            () {
+              final hasName = widget.driverName.isNotEmpty;
+              final hasCompany = widget.companyName.isNotEmpty;
+              if (hasName && hasCompany)
+                return '${widget.driverName} · ${widget.companyName}';
+              if (hasName) return widget.driverName;
+              if (hasCompany) return widget.companyName;
+              return AppConstants.appBranding;
+            }(),
+            style: TextStyle(
+              color: const Color(0xFFFFB300),
+              fontSize: titleFs,
+              fontWeight: FontWeight.bold,
+              height: 1.15,
+            ),
+          ),
+        ],
+        SizedBox(height: pad * 0.35),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.location_on, color: Colors.white70, size: iconSz),
+            SizedBox(width: pad * 0.35),
+            Expanded(
+              child: Text(
+                _liveAddress,
+                style: TextStyle(
+                    color: Colors.white, fontSize: bodyFs, height: 1.3),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: pad * 0.25),
+        Row(
+          children: [
+            Icon(Icons.my_location, color: Colors.white54, size: iconSz),
+            SizedBox(width: pad * 0.35),
+            Flexible(
+              child: Text(
+                _liveGps,
+                style: TextStyle(
+                    color: Colors.white70, fontSize: smallFs, height: 1.3),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: pad * 0.25),
+        Row(
+          children: [
+            Icon(Icons.access_time, color: Colors.white54, size: iconSz),
+            SizedBox(width: pad * 0.35),
+            Flexible(
+              child: Text(
+                _liveTime,
+                style: TextStyle(
+                    color: Colors.white70, fontSize: smallFs, height: 1.3),
+              ),
+            ),
+          ],
+        ),
+        if (!widget.isFleetMode) ...[
+          SizedBox(height: pad * 0.25),
+          Text(
+            'GeoProof GPS Camera',
+            style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.5),
+                fontSize: smallFs,
+                height: 1.3),
+          ),
+        ],
+      ],
+    );
+
+    // Map thumbnail — fixed square, sized proportionally but capped.
+    Widget mapThumb = ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        width: mapSize,
+        height: mapSize,
+        child: _mapTileBytes != null
+            ? Image.memory(
+                _mapTileBytes!,
+                fit: BoxFit.cover,
+                width: mapSize,
+                height: mapSize,
+              )
+            : Container(
+                color: Colors.grey[850],
+                child: Icon(
+                  Icons.map_outlined,
+                  color: Colors.white38,
+                  size: mapSize * 0.4,
+                ),
+              ),
+      ),
+    );
+
+    Widget banner = Container(
+      width: bannerWidth,
+      padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad * 0.9),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.62),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          mapThumb,
+          SizedBox(width: pad),
+          Expanded(child: textColumn),
+        ],
+      ),
+    );
+
+    // Bottom offset: proportion of screen height (clears bottom controls).
+    final double bottomOffset = size.height * 0.19;
+
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      bottom: _uiQuarterTurns == 0
+          ? bottomOffset
+          : (_uiQuarterTurns == 2 ? null : null),
+      top: _uiQuarterTurns == 2
+          ? bottomOffset
+          : (_uiQuarterTurns == 1 || _uiQuarterTurns == 3
+                ? (size.height - bannerWidth) / 2
+                : null),
+      left: _uiQuarterTurns == 0 || _uiQuarterTurns == 2
+          ? 16
+          : (_uiQuarterTurns == 1 ? 16 : null),
+      right: _uiQuarterTurns == 0 || _uiQuarterTurns == 2
+          ? 16
+          : (_uiQuarterTurns == 3 ? 16 : null),
+      child: RotatedBox(quarterTurns: _uiQuarterTurns, child: banner),
+    );
+  }
+}
