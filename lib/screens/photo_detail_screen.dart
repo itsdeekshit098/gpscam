@@ -7,8 +7,6 @@ import '../services/database_service.dart';
 import '../services/storage_service.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_dialog.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import '../widgets/ad_banner.dart';
 
 class PhotoDetailScreen extends StatefulWidget {
   final List<PhotoRecord> photos;
@@ -223,12 +221,6 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
                 );
               },
             ),
-          ),
-          
-          // Ad Banner at the bottom of the detail view
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4.0),
-            child: AdBanner(size: AdSize.banner),
           ),
         ],
       ),

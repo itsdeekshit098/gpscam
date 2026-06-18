@@ -9,8 +9,6 @@ import '../services/storage_service.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_dialog.dart';
 import 'photo_detail_screen.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import '../widgets/ad_banner.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({Key? key}) : super(key: key);
@@ -269,13 +267,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
               ),
             ),
 
-          // Option 1 Ad (Below filters, above grid)
-          if (!_isSelectionMode)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4.0),
-              child: Center(child: AdBanner(size: AdSize.banner)),
-            ),
-
           // Photo Grid
           Expanded(
             child: _isLoading
@@ -480,11 +471,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
 
           // Option 2 Ad (Above bottom navigation bar, below grid)
-          if (!_isSelectionMode)
+          /* if (!_isSelectionMode)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 4.0),
               child: Center(child: AdBanner(size: AdSize.banner)),
-            ),
+            ), */
         ],
       ),
     );

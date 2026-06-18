@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
 import '../services/connectivity_service.dart';
 import '../widgets/no_internet_overlay.dart';
+import '../widgets/brand_background.dart';
+import '../widgets/brand_header.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -61,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Scaffold(
               body: Stack(
                 children: [
-                  const Positioned.fill(child: _LoginBackground()),
+                  const Positioned.fill(child: BrandBackground()),
                   SafeArea(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -70,28 +72,55 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         // Identify size category based on height constraints
                         final bool isSmallHeight = screenHeight < 720;
-                        final bool isMediumHeight = screenHeight >= 720 && screenHeight < 860;
+                        final bool isMediumHeight =
+                            screenHeight >= 720 && screenHeight < 860;
 
                         // Logo and brand sizes
-                        final double logoSize = isSmallHeight ? 88.0 : (isMediumHeight ? 124.0 : 154.0);
-                        final double titleSize = isSmallHeight ? 28.0 : (isMediumHeight ? 38.0 : 45.0);
-                        final double subtitleSize = isSmallHeight ? 18.0 : (isMediumHeight ? 24.0 : 28.0);
-                        final double taglineSize = isSmallHeight ? 14.0 : (isMediumHeight ? 18.0 : 21.0);
+                        final double logoSize = isSmallHeight
+                            ? 88.0
+                            : (isMediumHeight ? 124.0 : 154.0);
+                        final double titleSize = isSmallHeight
+                            ? 28.0
+                            : (isMediumHeight ? 38.0 : 45.0);
+                        final double subtitleSize = isSmallHeight
+                            ? 18.0
+                            : (isMediumHeight ? 24.0 : 28.0);
+                        final double taglineSize = isSmallHeight
+                            ? 14.0
+                            : (isMediumHeight ? 18.0 : 21.0);
 
                         // Spacings
-                        final double spacingTop = isSmallHeight ? 10.0 : (isMediumHeight ? 18.0 : 42.0);
-                        final double spacingLogoToFields = isSmallHeight ? 16.0 : (isMediumHeight ? 24.0 : 38.0);
-                        final double spacingFieldToField = isSmallHeight ? 10.0 : 16.0;
-                        final double spacingFieldsToButton = isSmallHeight ? 12.0 : (isMediumHeight ? 16.0 : 22.0);
-                        final double spacingButtonToFeatures = isSmallHeight ? 12.0 : (isMediumHeight ? 18.0 : 28.0);
-                        final double spacingFeaturesToBottom = isSmallHeight ? 10.0 : (isMediumHeight ? 20.0 : 48.0);
+                        final double spacingTop = isSmallHeight
+                            ? 10.0
+                            : (isMediumHeight ? 18.0 : 42.0);
+                        final double spacingLogoToFields = isSmallHeight
+                            ? 16.0
+                            : (isMediumHeight ? 24.0 : 38.0);
+                        final double spacingFieldToField = isSmallHeight
+                            ? 10.0
+                            : 16.0;
+                        final double spacingFieldsToButton = isSmallHeight
+                            ? 12.0
+                            : (isMediumHeight ? 16.0 : 22.0);
+                        final double spacingButtonToFeatures = isSmallHeight
+                            ? 12.0
+                            : (isMediumHeight ? 18.0 : 28.0);
+                        final double spacingFeaturesToBottom = isSmallHeight
+                            ? 10.0
+                            : (isMediumHeight ? 20.0 : 48.0);
 
                         // Component heights
-                        final double textFieldHeight = isSmallHeight ? 50.0 : (isMediumHeight ? 58.0 : 72.0);
-                        final double buttonHeight = isSmallHeight ? 52.0 : (isMediumHeight ? 62.0 : 74.0);
+                        final double textFieldHeight = isSmallHeight
+                            ? 50.0
+                            : (isMediumHeight ? 58.0 : 72.0);
+                        final double buttonHeight = isSmallHeight
+                            ? 52.0
+                            : (isMediumHeight ? 62.0 : 74.0);
 
                         // Feature panel category
-                        final String sizeCategory = isSmallHeight ? 'small' : (isMediumHeight ? 'medium' : 'large');
+                        final String sizeCategory = isSmallHeight
+                            ? 'small'
+                            : (isMediumHeight ? 'medium' : 'large');
 
                         final double formMaxWidth = 440.0;
                         final bool isWideScreen = screenWidth > 480;
@@ -114,10 +143,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                     isSmallHeight ? 16 : 26,
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       SizedBox(height: spacingTop),
-                                      _BrandHeader(
+                                      BrandHeader(
                                         logoSize: logoSize,
                                         titleSize: titleSize,
                                         subtitleSize: subtitleSize,
@@ -169,95 +199,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         );
       },
-    );
-  }
-}
-
-
-class _BrandHeader extends StatelessWidget {
-  const _BrandHeader({
-    required this.logoSize,
-    required this.titleSize,
-    required this.subtitleSize,
-    required this.taglineSize,
-  });
-
-  final double logoSize;
-  final double titleSize;
-  final double subtitleSize;
-  final double taglineSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isSmall = logoSize < 100.0;
-
-    return Column(
-      children: [
-        Container(
-          width: logoSize,
-          height: logoSize,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(isSmall ? 22 : 34),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF126BDF).withValues(alpha: 0.15),
-                blurRadius: isSmall ? 24 : 36,
-                spreadRadius: isSmall ? 10 : 16,
-                offset: Offset(0, isSmall ? 8 : 12),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(isSmall ? 22 : 34),
-            child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
-          ),
-        ),
-        SizedBox(height: isSmall ? 10 : 18),
-        RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(
-            style: TextStyle(
-              fontSize: titleSize,
-              height: 1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
-            ),
-            children: const [
-              TextSpan(
-                text: 'Geo',
-                style: TextStyle(color: Color(0xFF0B2352)),
-              ),
-              TextSpan(
-                text: 'Proof',
-                style: TextStyle(color: Color(0xFF1975F7)),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: isSmall ? 4 : 6),
-        Text(
-          'GPS Camera',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: const Color(0xFF536379),
-            fontSize: subtitleSize,
-            height: 1.1,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0,
-          ),
-        ),
-        SizedBox(height: isSmall ? 6 : 9),
-        Text(
-          'Capture. Verify. Trust.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: const Color(0xFF6C9DF3),
-            fontSize: taglineSize,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -428,9 +369,15 @@ class _FeaturePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double paddingHorizontal = sizeCategory == 'large' ? 14.0 : (sizeCategory == 'medium' ? 10.0 : 6.0);
-    final double paddingVertical = sizeCategory == 'large' ? 20.0 : (sizeCategory == 'medium' ? 14.0 : 8.0);
-    final double dividerHeight = sizeCategory == 'large' ? 84.0 : (sizeCategory == 'medium' ? 70.0 : 50.0);
+    final double paddingHorizontal = sizeCategory == 'large'
+        ? 14.0
+        : (sizeCategory == 'medium' ? 10.0 : 6.0);
+    final double paddingVertical = sizeCategory == 'large'
+        ? 20.0
+        : (sizeCategory == 'medium' ? 14.0 : 8.0);
+    final double dividerHeight = sizeCategory == 'large'
+        ? 84.0
+        : (sizeCategory == 'medium' ? 70.0 : 50.0);
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -498,13 +445,27 @@ class _FeatureItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double avatarRadius = sizeCategory == 'large' ? 27.0 : (sizeCategory == 'medium' ? 22.0 : 17.0);
-    final double iconSize = sizeCategory == 'large' ? 30.0 : (sizeCategory == 'medium' ? 24.0 : 18.0);
-    final double spaceAvatarTitle = sizeCategory == 'large' ? 12.0 : (sizeCategory == 'medium' ? 8.0 : 4.0);
-    final double titleFontSize = sizeCategory == 'large' ? 14.0 : (sizeCategory == 'medium' ? 12.0 : 10.0);
-    final double spaceTitleSubtitle = sizeCategory == 'large' ? 8.0 : (sizeCategory == 'medium' ? 6.0 : 2.0);
-    final double subtitleFontSize = sizeCategory == 'large' ? 14.0 : (sizeCategory == 'medium' ? 11.0 : 9.5);
-    final double subtitleLineHeight = sizeCategory == 'large' ? 1.25 : (sizeCategory == 'medium' ? 1.2 : 1.15);
+    final double avatarRadius = sizeCategory == 'large'
+        ? 27.0
+        : (sizeCategory == 'medium' ? 22.0 : 17.0);
+    final double iconSize = sizeCategory == 'large'
+        ? 30.0
+        : (sizeCategory == 'medium' ? 24.0 : 18.0);
+    final double spaceAvatarTitle = sizeCategory == 'large'
+        ? 12.0
+        : (sizeCategory == 'medium' ? 8.0 : 4.0);
+    final double titleFontSize = sizeCategory == 'large'
+        ? 14.0
+        : (sizeCategory == 'medium' ? 12.0 : 10.0);
+    final double spaceTitleSubtitle = sizeCategory == 'large'
+        ? 8.0
+        : (sizeCategory == 'medium' ? 6.0 : 2.0);
+    final double subtitleFontSize = sizeCategory == 'large'
+        ? 14.0
+        : (sizeCategory == 'medium' ? 11.0 : 9.5);
+    final double subtitleLineHeight = sizeCategory == 'large'
+        ? 1.25
+        : (sizeCategory == 'medium' ? 1.2 : 1.15);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -551,76 +512,4 @@ class _FeatureDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(width: 1, height: height, color: const Color(0xFFDCE7F6));
   }
-}
-
-class _LoginBackground extends StatelessWidget {
-  const _LoginBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFF8FBFF), Color(0xFFEFF6FF), Color(0xFFFFFFFF)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/login_map_bg.png',
-              fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-          const Positioned.fill(
-            child: CustomPaint(painter: _SoftBackgroundPainter()),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SoftBackgroundPainter extends CustomPainter {
-  const _SoftBackgroundPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final haloPaint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [
-              const Color(0xFF4A9DFF).withValues(alpha: 0.10),
-              const Color(0xFF4A9DFF).withValues(alpha: 0.00),
-            ],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(size.width / 2, size.height * 0.24),
-              radius: size.width * 0.38,
-            ),
-          );
-
-    canvas.drawCircle(
-      Offset(size.width / 2, size.height * 0.24),
-      size.width * 0.38,
-      haloPaint,
-    );
-
-    final dotPaint = Paint()..color = Colors.white.withValues(alpha: 0.78);
-    for (var row = 0; row < 5; row++) {
-      for (var column = 0; column < 6; column++) {
-        canvas.drawCircle(
-          Offset(18 + column * 18, 64 + row * 18),
-          3.8,
-          dotPaint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

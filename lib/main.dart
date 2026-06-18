@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'utils/constants.dart';
 import 'services/database_service.dart';
 import 'services/connectivity_service.dart';
@@ -124,7 +123,6 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _initializeApp() async {
     // Run all async initialization in parallel
     await Future.wait([
-      MobileAds.instance.initialize(),
       DatabaseService().database,
       TimeService.initialize(),
     ]);

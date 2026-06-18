@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
+import '../widgets/brand_background.dart';
+import '../widgets/brand_header.dart';
 
 class ModeSelectionScreen extends StatefulWidget {
   const ModeSelectionScreen({Key? key}) : super(key: key);
@@ -25,8 +27,10 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
       duration: const Duration(milliseconds: 700),
     );
     _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
   }
 
@@ -55,113 +59,90 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SlideTransition(
-            position: _slideAnim,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 56),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: BrandBackground()),
+          SafeArea(
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: SlideTransition(
+                position: _slideAnim,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 42),
 
-                  // Logo & Title
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.25),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
+                      // Logo & Title using the uniform design
+                      const BrandHeader(
+                        logoSize: 124.0,
+                        titleSize: 38.0,
+                        subtitleSize: 24.0,
+                        taglineSize: 18.0,
+                      ),
+
+                      const SizedBox(height: 48),
+
+                      Text(
+                        'How would you like to use GeoProof?',
+                        style: GoogleFonts.inter(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.cover,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'GeoProof',
-                    style: GoogleFonts.outfit(
-                      fontSize: 34,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  Text(
-                    'GPS Map Camera & Timestamp',
-                    style: GoogleFonts.inter(
-                      fontSize: 15,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                      const SizedBox(height: 20),
 
-                  const SizedBox(height: 48),
-
-                  Text(
-                    'How would you like to use GeoProof?',
-                    style: GoogleFonts.inter(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Simple GPS Card
-                  _ModeCard(
-                    id: 'simple_mode_card',
-                    icon: Icons.camera_alt_rounded,
-                    iconColor: AppColors.cleaningAccent,
-                    iconBg: AppColors.cleaningBg,
-                    title: 'Simple GPS Camera',
-                    subtitle:
-                        'Take GPS-stamped photos with your name & location. Opens camera instantly.',
-                    onTap: _isLoading ? null : () => _selectMode(AppConstants.modeSimple),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Business Card
-                  _ModeCard(
-                    id: 'fleet_mode_card',
-                    icon: Icons.business_center_rounded,
-                    iconColor: AppColors.dieselAccent,
-                    iconBg: AppColors.dieselBg,
-                    title: 'Business Mode',
-                    subtitle:
-                        'Organize proof photos by category for your business workflow.',
-                    onTap: _isLoading ? null : () => _selectMode(AppConstants.modeFleet),
-                  ),
-
-                  const Spacer(),
-
-                  Center(
-                    child: Text(
-                      'You can change this anytime from Settings.',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                      // Simple GPS Card
+                      _ModeCard(
+                        id: 'simple_mode_card',
+                        icon: Icons.camera_alt_rounded,
+                        iconColor: AppColors.cleaningAccent,
+                        iconBg: AppColors.cleaningBg,
+                        title: 'Simple GPS Camera',
+                        subtitle:
+                            'Take GPS-stamped photos with your name & location. Opens camera instantly.',
+                        onTap: _isLoading
+                            ? null
+                            : () => _selectMode(AppConstants.modeSimple),
                       ),
-                    ),
+
+                      const SizedBox(height: 16),
+
+                      // Business Card
+                      _ModeCard(
+                        id: 'fleet_mode_card',
+                        icon: Icons.business_center_rounded,
+                        iconColor: AppColors.dieselAccent,
+                        iconBg: AppColors.dieselBg,
+                        title: 'Business Mode',
+                        subtitle:
+                            'Organize proof photos by category for your business workflow.',
+                        onTap: _isLoading
+                            ? null
+                            : () => _selectMode(AppConstants.modeFleet),
+                      ),
+
+                      const Spacer(),
+
+                      Center(
+                        child: Text(
+                          'You can change this anytime from Settings.',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                   ),
-                  const SizedBox(height: 24),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

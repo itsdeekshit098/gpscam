@@ -10,9 +10,7 @@ import '../services/database_service.dart';
 import '../services/connectivity_service.dart';
 import '../models/photo_record.dart';
 import '../widgets/no_internet_overlay.dart';
-import '../widgets/ad_banner.dart';
 import '../widgets/custom_dialog.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'camera_screen.dart';
 import 'photo_detail_screen.dart';
 import 'main_scaffold.dart';
@@ -124,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: AppColors.background,
               body: Column(
                 children: [
-                  // Blue Header with curve (Medium Rectangle Ad)
+                  // Blue Header with curve and Logo
                   Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
@@ -134,9 +132,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         bottomRight: Radius.circular(32),
                       ),
                     ),
-                    padding: const EdgeInsets.only(top: 8, bottom: 8),
-                    child: const Center(
-                      child: AdBanner(size: AdSize.mediumRectangle),
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top + 16,
+                      bottom: 24,
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/images/sslogo.png',
+                        height: 60,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Text(
+                            'Sri Srinivasa',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
