@@ -5,6 +5,7 @@ import '../services/connectivity_service.dart';
 import '../widgets/no_internet_overlay.dart';
 import '../widgets/brand_background.dart';
 import '../widgets/brand_header.dart';
+import '../widgets/company_autocomplete_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -154,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         taglineSize: taglineSize,
                                       ),
                                       SizedBox(height: spacingLogoToFields),
-                                      _LoginTextField(
+                                      CompanyAutocompleteField(
                                         controller: _companyController,
                                         hintText: 'Company Name',
                                         icon: Icons.business_rounded,

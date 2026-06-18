@@ -47,18 +47,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String currentValue,
     required String hint,
     required Future<void> Function(String) onSave,
+    bool isCompany = false,
   }) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => CustomInputDialog(
-        title: title,
-        currentValue: currentValue,
-        hintText: hint,
-        onSave: (val) async {
-          await onSave(val);
-          await _loadSettings();
-        },
-      ),
+      builder: (ctx) => isCompany
+          ? CustomAutocompleteDialog(
+              title: title,
+              currentValue: currentValue,
+              hintText: hint,
+              onSave: (val) async {
+                await onSave(val);
+                await _loadSettings();
+              },
+            )
+          : CustomInputDialog(
+              title: title,
+              currentValue: currentValue,
+              hintText: hint,
+              onSave: (val) async {
+                await onSave(val);
+                await _loadSettings();
+              },
+            ),
     );
   }
 
@@ -368,6 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 );
                                                               }
                                                             },
+                                                            isCompany: true,
                                                           ),
                                                         ),
                                                       ]
@@ -447,6 +459,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 val,
                                                               );
                                                             },
+                                                            isCompany: true,
                                                           ),
                                                         ),
                                                         const Divider(
