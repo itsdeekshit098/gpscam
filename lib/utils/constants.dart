@@ -43,11 +43,16 @@ class AppConstants {
 
   // SharedPreferences keys
   static const String prefsAppModeKey = 'app_mode';          // 'simple' or 'fleet'
-  static const String prefsDriverNameKey = 'driver_name';    // fleet: driver name
+  static const String prefsFleetUserNameKey = 'fleet_user_name'; // fleet: user name
   static const String prefsCompanyNameKey = 'company_name';  // fleet: company name
   static const String prefsUserNameKey = 'user_name';        // simple: user name (optional)
   static const String prefsUserCompanyKey = 'user_company';  // simple: company (optional)
 
   static const String dbName = 'gpscam.db';
   static const String dbPhotosTable = 'photos';
+}
+
+class SupabaseConfig {
+  static const String url = 'https://zysdzzvdjogfczrewwle.supabase.co';
+  static const String anonKey = 'sb_publishable_0u9WS3J07bNBzw9QqMtppw_1yDBrjq6';
 }

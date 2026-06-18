@@ -23,7 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _driverName = '';
+  String _userName = '';
   String _companyName = '';
 
   
@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadDriverName();
+    _loadUserName();
     _refreshData();
     DatabaseService.dbUpdateNotifier.addListener(_refreshData);
   }
@@ -45,10 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _loadDriverName() async {
+  Future<void> _loadUserName() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _driverName = prefs.getString(AppConstants.prefsDriverNameKey) ?? 'Driver';
+      _userName = prefs.getString(AppConstants.prefsFleetUserNameKey) ?? 'User';
       _companyName = prefs.getString(AppConstants.prefsCompanyNameKey) ?? AppConstants.companyName;
     });
   }
@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => CameraScreen(
           category: category,
-          driverName: _driverName,
+          userName: _userName,
           companyName: _companyName,
         ),
       ),
@@ -89,18 +89,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   }
 
-  void _showChangeDriverDialog() {
+  void _showChangeUserDialog() {
     showDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return CustomConfirmDialog(
-          title: 'Change Driver',
-          message: 'Do you want to log out and change the current driver name? (Currently logged in as "$_driverName")',
+          title: 'Change User',
+          message: 'Do you want to log out and change the current user name? (Currently logged in as "$_userName")',
           confirmText: 'Logout',
           confirmColor: Colors.red,
           onConfirm: () async {
             final prefs = await SharedPreferences.getInstance();
-            await prefs.remove(AppConstants.prefsDriverNameKey);
+            await prefs.remove(AppConstants.prefsFleetUserNameKey);
             await prefs.remove(AppConstants.prefsCompanyNameKey);
 
             if (!mounted) return;
@@ -133,13 +133,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     padding: EdgeInsets.only(
-                      top: MediaQuery.of(context).padding.top + 16,
-                      bottom: 24,
+                      top: MediaQuery.of(context).padding.top + 12,
+                      bottom: 16,
                     ),
                     child: Center(
                       child: Image.asset(
                         'assets/images/sslogo.png',
-                        height: 60,
+                        height: MediaQuery.of(context).size.height < 700 ? 44 : 60,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return const Text(
@@ -212,13 +212,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
                           const SizedBox(height: 28),
 
-                          // Logout / Change Driver Button
+                          // Logout / Change User Button
                           Center(
                             child: TextButton.icon(
-                              onPressed: _showChangeDriverDialog,
+                              onPressed: _showChangeUserDialog,
                               icon: const Icon(Icons.logout, size: 16, color: AppColors.textSecondary),
                               label: const Text(
-                                'Change Driver Name',
+                                'Change Name',
                                 style: TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13,

@@ -2,7 +2,7 @@ class PhotoRecord {
   final int? id;
   final String filePath;
   final String category;
-  final String driverName;
+  final String userName;
   final double latitude;
   final double longitude;
   final String address;
@@ -13,7 +13,7 @@ class PhotoRecord {
     this.id,
     required this.filePath,
     required this.category,
-    required this.driverName,
+    required this.userName,
     required this.latitude,
     required this.longitude,
     required this.address,
@@ -26,7 +26,7 @@ class PhotoRecord {
       'id': id,
       'filePath': filePath,
       'category': category,
-      'driverName': driverName,
+      'driverName': userName,
       'latitude': latitude,
       'longitude': longitude,
       'address': address,
@@ -40,7 +40,7 @@ class PhotoRecord {
       id: map['id'],
       filePath: map['filePath'],
       category: map['category'],
-      driverName: map['driverName'],
+      userName: map['driverName'],
       latitude: map['latitude'],
       longitude: map['longitude'],
       address: map['address'],

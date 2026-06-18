@@ -6,6 +6,7 @@ import 'utils/constants.dart';
 import 'services/database_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/time_service.dart';
+import 'services/version_check_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_scaffold.dart';
 import 'screens/gallery_screen.dart';
@@ -13,6 +14,7 @@ import 'screens/mode_selection_screen.dart';
 import 'screens/simple_setup_screen.dart';
 import 'screens/simple_camera_scaffold.dart';
 import 'screens/settings_screen.dart';
+import 'screens/update_required_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +73,7 @@ class MyApp extends StatelessWidget {
         '/simple-setup': (context) => const SimpleSetupScreen(),
         '/simple-camera': (context) => const SimpleCameraScaffold(),
         '/settings': (context) => const SettingsScreen(),
+        '/update-required': (context) => const UpdateRequiredScreen(),
       },
     );
   }
@@ -128,15 +131,26 @@ class _SplashScreenState extends State<SplashScreen>
     ]);
     ConnectivityService().initialize();
 
+    // Version gate: block outdated builds before any routing
+    final bool versionAllowed = await VersionCheckService.isVersionAllowed();
+    if (!mounted) return;
+    if (!versionAllowed) {
+      // Ensure minimum splash animation has played before showing block screen
+      await Future.wait([_animController.forward()]);
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/update-required');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final String? appMode = prefs.getString(AppConstants.prefsAppModeKey);
-    final String? driverName = prefs.getString(AppConstants.prefsDriverNameKey);
+    final String? fleetUserName = prefs.getString(AppConstants.prefsFleetUserNameKey);
     final String? userName = prefs.getString(AppConstants.prefsUserNameKey);
 
     String targetRoute;
 
     if (appMode == null) {
-      if (driverName != null) {
+      if (fleetUserName != null) {
         await prefs.setString(AppConstants.prefsAppModeKey, AppConstants.modeFleet);
         targetRoute = '/home';
       } else {
@@ -145,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
     } else if (appMode == AppConstants.modeSimple) {
       targetRoute = userName != null ? '/simple-camera' : '/simple-setup';
     } else {
-      targetRoute = driverName != null ? '/home' : '/login';
+      targetRoute = fleetUserName != null ? '/home' : '/login';
     }
 
     // Ensure the animation has at least a minimum time to play

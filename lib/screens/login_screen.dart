@@ -39,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(AppConstants.prefsDriverNameKey, name);
+    await prefs.setString(AppConstants.prefsFleetUserNameKey, name);
     await prefs.setString(AppConstants.prefsCompanyNameKey, company);
 
     if (!mounted) return;
@@ -164,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       SizedBox(height: spacingFieldToField),
                                       _LoginTextField(
                                         controller: _nameController,
-                                        hintText: 'Driver Name',
+                                        hintText: 'Name',
                                         icon: Icons.person_rounded,
                                         textInputAction: TextInputAction.done,
                                         onSubmitted: (_) => _login(),

@@ -297,8 +297,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 : GridView.builder(
                     padding: const EdgeInsets.all(16.0),
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: MediaQuery.of(context).orientation == Orientation.landscape ? 5 : (MediaQuery.of(context).size.width < 360 ? 2 : 3),
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
                           childAspectRatio: 1.0,
@@ -495,10 +495,25 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ),
       ),
       iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      actions: [
+        if (_photos.isNotEmpty)
+          IconButton(
+            icon: const Icon(Icons.checklist, color: AppColors.textPrimary),
+            onPressed: () {
+              setState(() {
+                _isSelectionMode = true;
+              });
+            },
+            tooltip: 'Select',
+          ),
+      ],
     );
   }
 
   PreferredSizeWidget _buildSelectionAppBar() {
+    final bool allSelected =
+        _selectedPhotos.length == _photos.length && _photos.isNotEmpty;
+
     return AppBar(
       backgroundColor: AppColors.primary,
       elevation: 0,
@@ -515,6 +530,23 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ),
       ),
       actions: [
+        IconButton(
+          icon: Icon(
+            allSelected ? Icons.deselect : Icons.select_all,
+            color: Colors.white,
+          ),
+          onPressed: () {
+            setState(() {
+              if (allSelected) {
+                _selectedPhotos.clear();
+                _isSelectionMode = false;
+              } else {
+                _selectedPhotos.addAll(_photos);
+              }
+            });
+          },
+          tooltip: allSelected ? 'Deselect All' : 'Select All',
+        ),
         IconButton(
           icon: const Icon(Icons.file_download_outlined, color: Colors.white),
           onPressed: _downloadSelectedPhotos,

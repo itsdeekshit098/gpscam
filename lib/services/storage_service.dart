@@ -6,7 +6,7 @@ import '../utils/constants.dart';
 
 class StorageService {
   /// Save image only to permanent documents directory (fast, local app storage)
-  static Future<String?> saveImageLocally(File imageFile, String category, String driverName) async {
+  static Future<String?> saveImageLocally(File imageFile, String category, String userName) async {
     try {
       // 1. Copy the file to the app's permanent Documents directory
       final Directory docDir = await getApplicationDocumentsDirectory();

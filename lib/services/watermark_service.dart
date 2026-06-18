@@ -30,7 +30,7 @@ class WatermarkService {
   /// Add watermark to the given image file using Flutter Canvas + dart:ui
   static Future<File> addWatermark({
     required File imageFile,
-    required String driverName,
+    required String userName,
     required String category,
     required String gpsCoordinates,
     required String address,
@@ -197,15 +197,15 @@ class WatermarkService {
     if (isFleetMode) {
       final displayCompany = companyName.isNotEmpty ? companyName : AppConstants.appBranding;
       drawText(displayCompany, titleFontSize, goldColor, FontWeight.bold);
-      drawText('Category: $category | Driver: $driverName', bodyFontSize, whiteColor, FontWeight.normal);
+      drawText('Category: $category | Name: $userName', bodyFontSize, whiteColor, FontWeight.normal);
     } else {
-      final hasName = driverName.isNotEmpty;
+      final hasName = userName.isNotEmpty;
       final hasCompany = companyName.isNotEmpty;
       String headerLine;
       if (hasName && hasCompany) {
-        headerLine = '$driverName · $companyName';
+        headerLine = '$userName · $companyName';
       } else if (hasName) {
-        headerLine = driverName;
+        headerLine = userName;
       } else if (hasCompany) {
         headerLine = companyName;
       } else {

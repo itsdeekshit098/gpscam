@@ -15,7 +15,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _appMode = '';
   String _userName = '';
   String _userCompany = '';
-  String _driverName = '';
+  String _fleetUserName = '';
   String _fleetCompany = '';
   bool _isLoading = true;
 
@@ -36,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _appMode = mode;
       _userName = rawUserName == '__skipped__' ? '' : rawUserName;
       _userCompany = prefs.getString(AppConstants.prefsUserCompanyKey) ?? '';
-      _driverName = prefs.getString(AppConstants.prefsDriverNameKey) ?? '';
+      _fleetUserName = prefs.getString(AppConstants.prefsFleetUserNameKey) ?? '';
       _fleetCompany = prefs.getString(AppConstants.prefsCompanyNameKey) ?? '';
       _isLoading = false;
     });
@@ -86,12 +86,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               (route) => false,
             );
           } else {
-            final driverName = prefs.getString(
-              AppConstants.prefsDriverNameKey,
+            final fleetUserName = prefs.getString(
+              AppConstants.prefsFleetUserNameKey,
             );
             Navigator.pushNamedAndRemoveUntil(
               context,
-              driverName == null ? '/login' : '/home',
+              fleetUserName == null ? '/login' : '/home',
               (route) => false,
             );
           }
@@ -100,9 +100,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _logoutFleetDriver() async {
+  Future<void> _logoutFleetUser() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConstants.prefsDriverNameKey);
+    await prefs.remove(AppConstants.prefsFleetUserNameKey);
     await prefs.remove(AppConstants.prefsCompanyNameKey);
 
     if (!mounted) return;
@@ -113,7 +113,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final bool isSimple = _appMode == AppConstants.modeSimple;
     final bool isFleet = _appMode == AppConstants.modeFleet;
-    final double topSafeArea = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
       body: Container(
@@ -122,8 +121,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF004BD6), // Rich deep blue
-              Color(0xFF006BFF), // Vibrant royal blue
+              Color(0xFF004BD6),
+              Color(0xFF006BFF),
             ],
           ),
         ),
@@ -131,118 +130,106 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ? const Center(
                 child: CircularProgressIndicator(color: Colors.white),
               )
-            : Stack(
+            : Column(
                 children: [
-                  // 1. Header background with waves & dots
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: topSafeArea + 220.0,
-                    child: CustomPaint(
-                      painter: _HeaderBackgroundPainter(
-                        topSafeArea: topSafeArea,
-                      ),
-                    ),
-                  ),
-                  // 2. Header Content (back button, title, pill)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: topSafeArea + 150.0,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                GestureDetector(
-                                  onTap: () => Navigator.maybePop(context),
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withAlpha(20),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white.withAlpha(60),
-                                        width: 1.0,
+                  // ── Header ── grows naturally to fit content, no fixed height
+                  SafeArea(
+                    bottom: false,
+                    child: Stack(
+                      children: [
+                        // Decorative dots + waves behind header text
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _HeaderDecorationPainter(),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => Navigator.maybePop(context),
+                                    child: Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withAlpha(20),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withAlpha(60),
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.arrow_back_rounded,
+                                        color: Colors.white,
+                                        size: 24,
                                       ),
                                     ),
-                                    child: const Icon(
-                                      Icons.arrow_back_rounded,
-                                      color: Colors.white,
-                                      size: 24,
-                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 16),
-                                Text(
-                                  'Settings',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 24),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEBF3FC),
-                                borderRadius: BorderRadius.circular(2.0),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isFleet
-                                        ? Icons.business_center_rounded
-                                        : Icons.camera_alt_rounded,
-                                    color: const Color(0xFF006BFF),
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 16),
                                   Text(
-                                    isFleet
-                                        ? 'Business Mode'
-                                        : 'Simple GPS Mode',
-                                    style: const TextStyle(
-                                      color: Color(0xFF006BFF),
-                                      fontSize: 13,
+                                    'Settings',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 26,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEBF3FC),
+                                  borderRadius: BorderRadius.circular(8.0),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isFleet
+                                          ? Icons.business_center_rounded
+                                          : Icons.camera_alt_rounded,
+                                      color: const Color(0xFF006BFF),
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      isFleet
+                                          ? 'Business Mode'
+                                          : 'Simple GPS Mode',
+                                      style: const TextStyle(
+                                        color: Color(0xFF006BFF),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  // 3. Settings Content Container (Overlapping the header)
-                  Positioned(
-                    top: topSafeArea + 150.0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
+
+                  // ── White content card ── fills all remaining space
+                  Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final screenWidth = constraints.maxWidth;
-                        final isWide = screenWidth > 480;
-                        final double contentWidth = isWide
-                            ? 440.0
-                            : screenWidth;
+                        final isWide = constraints.maxWidth > 480;
+                        final double contentWidth =
+                            isWide ? 440.0 : constraints.maxWidth;
 
                         return Align(
                           alignment: Alignment.topCenter,
@@ -256,8 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   topRight: Radius.circular(36.0),
                                 ),
                               ),
-                              clipBehavior: Clip
-                                  .antiAlias, // Anti-alias clipping to prevent bleed artifacts
+                              clipBehavior: Clip.antiAlias,
                               child: SafeArea(
                                 top: false,
                                 child: CustomScrollView(
@@ -397,17 +383,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                               const Color(
                                                                 0xFFE8F2FF,
                                                               ),
-                                                          title: 'Driver Name',
+                                                          title: 'Name',
                                                           value:
-                                                              _driverName
+                                                              _fleetUserName
                                                                   .isEmpty
                                                               ? 'Not set'
-                                                              : _driverName,
+                                                              : _fleetUserName,
                                                           onTap: () => _showEditDialog(
                                                             title:
-                                                                'Edit Driver Name',
+                                                                'Edit Name',
                                                             currentValue:
-                                                                _driverName,
+                                                                _fleetUserName,
                                                             hint:
                                                                 'e.g. Ravi Kumar',
                                                             onSave: (val) async {
@@ -415,7 +401,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                   await SharedPreferences.getInstance();
                                                               await prefs.setString(
                                                                 AppConstants
-                                                                    .prefsDriverNameKey,
+                                                                    .prefsFleetUserNameKey,
                                                                 val,
                                                               );
                                                             },
@@ -482,11 +468,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 0xFFFFEAEA,
                                                               ),
                                                           title:
-                                                              'Change Driver (Logout)',
+                                                              'Change User (Logout)',
                                                           value:
-                                                              'Clears driver login',
+                                                              'Clears current login',
                                                           onTap:
-                                                              _logoutFleetDriver,
+                                                              _logoutFleetUser,
                                                         ),
                                                       ],
                                               ),
@@ -524,11 +510,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                         : Icons
                                                               .camera_alt_outlined,
                                                     iconColor: const Color(
-                                                            0xFF0876F7,
-                                                          ),
+                                                      0xFF0876F7,
+                                                    ),
                                                     iconBgColor: const Color(
-                                                            0xFFE8F2FF,
-                                                          ),
+                                                      0xFFE8F2FF,
+                                                    ),
                                                     title: isSimple
                                                         ? 'Switch to Business Mode'
                                                         : 'Switch to Simple GPS Camera',
@@ -556,12 +542,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         alignment: Alignment.bottomCenter,
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const SizedBox(height: 36),
-                                            const _SettingsFooter(),
-                                            const SizedBox(
-                                              height: 24,
-                                            ), // Margin from the bottom edge of the screen
+                                          children: const [
+                                            SizedBox(height: 36),
+                                            _SettingsFooter(),
+                                            SizedBox(height: 24),
                                           ],
                                         ),
                                       ),
@@ -582,17 +566,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _HeaderBackgroundPainter extends CustomPainter {
-  const _HeaderBackgroundPainter({required this.topSafeArea});
-
-  final double topSafeArea;
+class _HeaderDecorationPainter extends CustomPainter {
+  const _HeaderDecorationPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 1. Draw Waves (subtle translucent paths at the bottom)
     final wavePaint = Paint()
-      ..color = Colors.white
-          .withAlpha(12) // subtle white wave
+      ..color = Colors.white.withAlpha(12)
       ..style = PaintingStyle.fill;
 
     final double w = size.width;
@@ -617,10 +597,8 @@ class _HeaderBackgroundPainter extends CustomPainter {
     canvas.drawPath(path1, wavePaint);
     canvas.drawPath(path2, wavePaint);
 
-    // 2. Draw Dot Grid Pattern on the right
     final dotPaint = Paint()
-      ..color = Colors.white
-          .withAlpha(20) // subtle white dots
+      ..color = Colors.white.withAlpha(20)
       ..style = PaintingStyle.fill;
 
     const double dotRadius = 2.5;
@@ -628,7 +606,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
     const int cols = 4;
     const int rows = 5;
     final double startX = w - 60;
-    final double startY = topSafeArea + 16.0;
+    const double startY = 16.0;
 
     for (int col = 0; col < cols; col++) {
       for (int row = 0; row < rows; row++) {
@@ -642,9 +620,7 @@ class _HeaderBackgroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _HeaderBackgroundPainter oldDelegate) {
-    return oldDelegate.topSafeArea != topSafeArea;
-  }
+  bool shouldRepaint(covariant _HeaderDecorationPainter oldDelegate) => false;
 }
 
 class _SectionHeader extends StatelessWidget {

@@ -1,4 +1,4 @@
-package com.srisrinivasa.gpscam
+package com.gpscamera.gpscam
 
 import io.flutter.embedding.android.FlutterActivity
 

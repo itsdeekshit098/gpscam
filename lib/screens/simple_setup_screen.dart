@@ -68,15 +68,18 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
           opacity: _fadeAnim,
           child: SlideTransition(
             position: _slideAnim,
-            child: Column(
-              children: [
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final bool isSmall = constraints.maxHeight < 660;
+                return Column(
+                  children: [
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 48),
+                        SizedBox(height: isSmall ? 24.0 : 48.0),
 
                         // Header
                         Align(
@@ -103,7 +106,7 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        SizedBox(height: isSmall ? 12.0 : 20.0),
                         Text(
                           'Personalize Your Stamp',
                           style: GoogleFonts.outfit(
@@ -122,12 +125,12 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
                           ),
                         ),
 
-                        const SizedBox(height: 40),
+                        SizedBox(height: isSmall ? 20.0 : 40.0),
 
                         // Preview watermark chip
                         _buildWatermarkPreview(),
 
-                        const SizedBox(height: 32),
+                        SizedBox(height: isSmall ? 16.0 : 32.0),
 
                         // Name field
                         TextField(
@@ -175,7 +178,7 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
                           onSubmitted: (_) => _proceed(),
                         ),
 
-                        const SizedBox(height: 32),
+                        SizedBox(height: isSmall ? 16.0 : 32.0),
 
                         // Get Started button
                         ElevatedButton(
@@ -221,12 +224,14 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: isSmall ? 12.0 : 24.0),
                       ],
                     ),
                   ),
                 ),
               ],
+                );
+              },
             ),
           ),
         ),

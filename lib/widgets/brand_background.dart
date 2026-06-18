@@ -10,7 +10,7 @@ class BrandBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFF8FBFF), Color(0xFFEFF6FF), Color(0xFFFFFFFF)],
+          colors: [Color(0xFFF8FBFF), Color(0xFFEFF6FF), Color(0xFFD6E8FF)],
         ),
       ),
       child: Stack(

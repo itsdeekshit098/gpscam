@@ -16,7 +16,7 @@ class MainScaffold extends StatefulWidget {
 
 class MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
-  String _driverName = 'Driver';
+  String _fleetUserName = 'User';
   String _companyName = AppConstants.companyName;
 
   late final List<Widget> _screens;
@@ -34,13 +34,13 @@ class MainScaffoldState extends State<MainScaffold> {
       const HomeScreen(),
       const GalleryScreen(),
     ];
-    _loadDriverName();
+    _loadUserName();
   }
 
-  Future<void> _loadDriverName() async {
+  Future<void> _loadUserName() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _driverName = prefs.getString(AppConstants.prefsDriverNameKey) ?? 'Driver';
+      _fleetUserName = prefs.getString(AppConstants.prefsFleetUserNameKey) ?? 'User';
       _companyName = prefs.getString(AppConstants.prefsCompanyNameKey) ?? AppConstants.companyName;
     });
   }
@@ -51,7 +51,7 @@ class MainScaffoldState extends State<MainScaffold> {
       MaterialPageRoute(
         builder: (context) => CameraScreen(
           category: category,
-          driverName: _driverName,
+          userName: _fleetUserName,
           companyName: _companyName,
         ),
       ),
@@ -495,7 +495,7 @@ class MainScaffoldState extends State<MainScaffold> {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const SettingsScreen()),
-          ).then((_) => _loadDriverName()); // Reload name in case edited in settings
+          ).then((_) => _loadUserName()); // Reload name in case edited in settings
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,

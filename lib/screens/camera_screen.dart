@@ -6,6 +6,7 @@ import 'package:camera/camera.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../utils/constants.dart';
 import '../services/connectivity_service.dart';
 import '../services/location_service.dart';
@@ -20,7 +21,7 @@ import 'gallery_screen.dart';
 
 class CameraScreen extends StatefulWidget {
   final String category;
-  final String driverName;
+  final String userName;
   final String companyName;
   final bool isFleetMode;
   final VoidCallback? onOpenGallery; // used by SimpleCameraScaffold
@@ -29,7 +30,7 @@ class CameraScreen extends StatefulWidget {
   const CameraScreen({
     Key? key,
     required this.category,
-    required this.driverName,
+    required this.userName,
     required this.companyName,
     this.isFleetMode = true,
     this.onOpenGallery,
@@ -79,13 +80,60 @@ class _CameraScreenState extends State<CameraScreen> {
   StreamSubscription<AccelerometerEvent>? _accelSubscription;
   int _uiQuarterTurns = 0;
 
+  bool _isCheckingPermissions = true;
+  bool _cameraPermissionDenied = false;
+  bool _locationPermissionDenied = false;
+
   @override
   void initState() {
     super.initState();
-    _initializeCamera();
+    _checkAndRequestPermissions();
     _loadLastPhotoThumbnail();
-    _startLiveWatermarkUpdates();
     _startOrientationListener();
+  }
+
+  Future<void> _checkAndRequestPermissions() async {
+    if (!mounted) return;
+    setState(() {
+      _isCheckingPermissions = true;
+      _cameraPermissionDenied = false;
+      _locationPermissionDenied = false;
+    });
+
+    final cameraStatus = await Permission.camera.status;
+    final locationStatus = await Permission.location.status;
+
+    if (cameraStatus.isGranted && (locationStatus.isGranted || locationStatus.isLimited)) {
+      if (mounted) {
+        setState(() {
+          _isCheckingPermissions = false;
+        });
+      }
+      _initializeCamera();
+      _startLiveWatermarkUpdates();
+      return;
+    }
+
+    final Map<Permission, PermissionStatus> statuses = await [
+      Permission.camera,
+      Permission.location,
+    ].request();
+
+    final hasCamera = statuses[Permission.camera] == PermissionStatus.granted;
+    final hasLocation = statuses[Permission.location] == PermissionStatus.granted ||
+        statuses[Permission.location] == PermissionStatus.limited;
+
+    if (mounted) {
+      setState(() {
+        _isCheckingPermissions = false;
+        _cameraPermissionDenied = !hasCamera;
+        _locationPermissionDenied = !hasLocation;
+      });
+      if (hasCamera && hasLocation) {
+        _initializeCamera();
+        _startLiveWatermarkUpdates();
+      }
+    }
   }
 
   void _startOrientationListener() {
@@ -375,7 +423,7 @@ class _CameraScreenState extends State<CameraScreen> {
       // 3. Add Watermark using Offscreen Canvas
       final watermarkedFile = await WatermarkService.addWatermark(
         imageFile: originalFile,
-        driverName: widget.driverName,
+        userName: widget.userName,
         category: category,
         gpsCoordinates: gpsStr,
         address: finalAddress,
@@ -389,7 +437,7 @@ class _CameraScreenState extends State<CameraScreen> {
       final savedPath = await StorageService.saveImageLocally(
         watermarkedFile,
         category,
-        widget.driverName,
+        widget.userName,
       );
 
       if (savedPath != null) {
@@ -397,7 +445,7 @@ class _CameraScreenState extends State<CameraScreen> {
         final finalRecord = PhotoRecord(
           filePath: savedPath,
           category: category,
-          driverName: widget.driverName,
+          userName: widget.userName,
           latitude: finalPosition?.latitude ?? 0.0,
           longitude: finalPosition?.longitude ?? 0.0,
           address: finalAddress,
@@ -435,52 +483,127 @@ class _CameraScreenState extends State<CameraScreen> {
     return ValueListenableBuilder<bool>(
       valueListenable: ConnectivityService().isConnected,
       builder: (context, isConnected, child) {
-        return Stack(
-          children: [
-            Scaffold(
-              backgroundColor: Colors.black,
-              body: SafeArea(
-                child: !_isCameraInitialized
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.primary,
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: _isCheckingPermissions
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
+                    ),
+                  )
+                : (_cameraPermissionDenied || _locationPermissionDenied)
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                _cameraPermissionDenied
+                                    ? Icons.camera_alt_outlined
+                                    : Icons.location_on_outlined,
+                                color: Colors.white70,
+                                size: 64,
+                              ),
+                              const SizedBox(height: 24),
+                              Text(
+                                _cameraPermissionDenied
+                                    ? 'Camera Permission Required'
+                                    : 'Location Permission Required',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _cameraPermissionDenied
+                                    ? 'Please enable camera access in your device settings to capture proof photos with GeoProof.'
+                                    : 'Please enable location access in your device settings to stamp verified GPS coordinates on your photos.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                              ElevatedButton(
+                                onPressed: () async {
+                                  await openAppSettings();
+                                  _checkAndRequestPermissions();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Text('Open Settings'),
+                              ),
+                              const SizedBox(height: 16),
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text(
+                                  'Go Back',
+                                  style: TextStyle(color: Colors.white54),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       )
-                    : Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // Viewfinder
-                          _buildPreview(),
+                    : !_isCameraInitialized
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Viewfinder
+                      _buildPreview(),
 
-                          // Dark Gradients on top and bottom for UI readability
-                          _buildUIOverlayGradients(),
+                      // Dark Gradients on top and bottom for UI readability
+                      _buildUIOverlayGradients(),
 
-                          // Top Controls (Close, Category Pill, Flash)
-                          _buildTopBarControls(context),
+                      // Zoom Indicator (pinch feedback)
+                      _buildZoomIndicator(),
 
-                          // Zoom Indicator (pinch feedback)
-                          _buildZoomIndicator(),
+                      // Visual Flash Feedback Overlay
+                      _buildFlashOverlay(),
 
-                          // Visual Flash Feedback Overlay
-                          _buildFlashOverlay(),
+                      // Live Viewfinder Watermark Overlay (Mockup styling)
+                      _buildLiveWatermarkOverlay(),
 
-                          // Live Viewfinder Watermark Overlay (Mockup styling)
-                          _buildLiveWatermarkOverlay(),
+                      // Zoom Preset Buttons (0.5x / 1x / 2x)
+                      _buildZoomPresetButtons(),
 
-                          // Zoom Preset Buttons (0.5x / 1x / 2x)
-                          _buildZoomPresetButtons(),
+                      // Internet overlay rendered BEFORE top/bottom controls so controls are accessible
+                      if (!isConnected)
+                        Positioned.fill(
+                          child: NoInternetOverlay(
+                            onRetry: () => ConnectivityService().checkInitialConnection(),
+                          ),
+                        ),
 
-                          // Bottom Controls (Gallery, Shutter, Settings/Back)
-                          _buildBottomBarControls(context),
-                        ],
-                      ),
-              ),
-            ),
-            if (!isConnected)
-              NoInternetOverlay(
-                onRetry: () => ConnectivityService().checkInitialConnection(),
-              ),
-          ],
+                      // Top Controls (Close, Category Pill, Flash)
+                      _buildTopBarControls(context, isConnected),
+
+                      // Bottom Controls (Gallery, Shutter, Settings/Back)
+                      _buildBottomBarControls(context, isConnected),
+                    ],
+                  ),
+          ),
         );
       },
     );
@@ -541,7 +664,7 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  Widget _buildTopBarControls(BuildContext context) {
+  Widget _buildTopBarControls(BuildContext context, bool isConnected) {
     return Positioned(
       top: 16,
       left: 16,
@@ -612,14 +735,16 @@ class _CameraScreenState extends State<CameraScreen> {
 
           // Flash button
           GestureDetector(
-            onTap: _toggleFlash,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white24),
-              ),
+            onTap: isConnected ? _toggleFlash : null,
+            child: Opacity(
+              opacity: isConnected ? 1.0 : 0.5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24),
+                ),
               child: Row(
                 children: [
                   Icon(_getFlashIcon(), color: Colors.amber, size: 20),
@@ -634,6 +759,7 @@ class _CameraScreenState extends State<CameraScreen> {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ],
@@ -680,7 +806,7 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  Widget _buildBottomBarControls(BuildContext context) {
+  Widget _buildBottomBarControls(BuildContext context, bool isConnected) {
     return Positioned(
       bottom: 24,
       left: 24,
@@ -690,33 +816,38 @@ class _CameraScreenState extends State<CameraScreen> {
         children: [
           // Left button: camera flip — available in both fleet and simple mode
           GestureDetector(
-            onTap: _switchCamera,
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white24, width: 2),
-              ),
+            onTap: isConnected ? _switchCamera : null,
+            child: Opacity(
+              opacity: isConnected ? 1.0 : 0.5,
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white24, width: 2),
+                ),
               child: const Icon(
                 Icons.flip_camera_ios,
                 color: Colors.white,
                 size: 28,
               ),
             ),
+            ),
           ),
 
           // Shutter Button
           GestureDetector(
-            onTap: _takePicture,
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-              ),
+            onTap: isConnected ? _takePicture : null,
+            child: Opacity(
+              opacity: isConnected ? 1.0 : 0.5,
+              child: Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 4),
+                ),
               child: Center(
                 child: Container(
                   width: 68,
@@ -727,6 +858,7 @@ class _CameraScreenState extends State<CameraScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
 
@@ -861,6 +993,32 @@ class _CameraScreenState extends State<CameraScreen> {
       _updateLiveTime();
     });
 
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (mounted) {
+        setState(() {
+          _liveGps = 'Location services disabled';
+          _liveAddress = 'Please enable GPS';
+        });
+      }
+      // Continue anyway in case they turn it on later, but we show the error
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        setState(() {
+          _liveGps = 'Location permission required';
+          _liveAddress = 'Please grant location access';
+        });
+      }
+      return;
+    }
+
     // Fire off an initial one-time fetch to get coordinates on screen ASAP
     Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
@@ -984,17 +1142,18 @@ class _CameraScreenState extends State<CameraScreen> {
           ),
           SizedBox(height: pad * 0.2),
           Text(
-            'Category: ${widget.category} | Driver: ${widget.driverName}',
+            'Category: ${widget.category} | Name: ${widget.userName}',
             style: TextStyle(color: Colors.white, fontSize: bodyFs, height: 1.2),
           ),
         ] else ...[
           Text(
             () {
-              final hasName = widget.driverName.isNotEmpty;
+              final hasName = widget.userName.isNotEmpty;
               final hasCompany = widget.companyName.isNotEmpty;
-              if (hasName && hasCompany)
-                return '${widget.driverName} · ${widget.companyName}';
-              if (hasName) return widget.driverName;
+              if (hasName && hasCompany) {
+                return '${widget.userName} · ${widget.companyName}';
+              }
+              if (hasName) return widget.userName;
               if (hasCompany) return widget.companyName;
               return AppConstants.appBranding;
             }(),

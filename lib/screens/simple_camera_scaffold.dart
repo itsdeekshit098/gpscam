@@ -39,36 +39,23 @@ class _SimpleCameraScaffoldState extends State<SimpleCameraScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: ConnectivityService().isConnected,
-      builder: (context, isConnected, child) {
-        return Stack(
-          children: [
-            // Camera is the entire screen for simple mode
-            CameraScreen(
-              category: '', // No category in simple mode
-              driverName: _userName,
-              companyName: _userCompany,
-              isFleetMode: false,
-              onOpenGallery: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GalleryScreen()),
-                );
-              },
-              onOpenSettings: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                ).then((_) => _loadUserInfo()); // Reload name if changed in settings
-              },
-            ),
-            if (!isConnected)
-              NoInternetOverlay(
-                onRetry: () => ConnectivityService().checkInitialConnection(),
-              ),
-          ],
+    // Camera is the entire screen for simple mode
+    return CameraScreen(
+      category: '', // No category in simple mode
+      userName: _userName,
+      companyName: _userCompany,
+      isFleetMode: false,
+      onOpenGallery: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GalleryScreen()),
         );
+      },
+      onOpenSettings: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+        ).then((_) => _loadUserInfo()); // Reload name if changed in settings
       },
     );
   }

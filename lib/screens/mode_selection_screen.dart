@@ -63,83 +63,115 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
         children: [
           const Positioned.fill(child: BrandBackground()),
           SafeArea(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 42),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final double screenHeight = constraints.maxHeight;
+                final bool isSmall = screenHeight < 660;
+                final bool isMedium = screenHeight >= 660 && screenHeight < 800;
 
-                      // Logo & Title using the uniform design
-                      const BrandHeader(
-                        logoSize: 124.0,
-                        titleSize: 38.0,
-                        subtitleSize: 24.0,
-                        taglineSize: 18.0,
-                      ),
+                final double logoSize = isSmall
+                    ? 72.0
+                    : (isMedium ? 96.0 : 124.0);
+                final double titleSize = isSmall
+                    ? 24.0
+                    : (isMedium ? 30.0 : 38.0);
+                final double subtitleSize = isSmall
+                    ? 15.0
+                    : (isMedium ? 19.0 : 24.0);
+                final double taglineSize = isSmall
+                    ? 12.0
+                    : (isMedium ? 15.0 : 18.0);
+                final double spacingTop = isSmall
+                    ? 14.0
+                    : (isMedium ? 26.0 : 42.0);
+                final double spacingLogoToText = isSmall
+                    ? 18.0
+                    : (isMedium ? 30.0 : 48.0);
+                final double spacingBetweenCards = isSmall ? 10.0 : 16.0;
 
-                      const SizedBox(height: 48),
+                return FadeTransition(
+                  opacity: _fadeAnim,
+                  child: SlideTransition(
+                    position: _slideAnim,
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: screenHeight),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(height: spacingTop),
 
-                      Text(
-                        'How would you like to use GeoProof?',
-                        style: GoogleFonts.inter(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Simple GPS Card
-                      _ModeCard(
-                        id: 'simple_mode_card',
-                        icon: Icons.camera_alt_rounded,
-                        iconColor: AppColors.cleaningAccent,
-                        iconBg: AppColors.cleaningBg,
-                        title: 'Simple GPS Camera',
-                        subtitle:
-                            'Take GPS-stamped photos with your name & location. Opens camera instantly.',
-                        onTap: _isLoading
-                            ? null
-                            : () => _selectMode(AppConstants.modeSimple),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Business Card
-                      _ModeCard(
-                        id: 'fleet_mode_card',
-                        icon: Icons.business_center_rounded,
-                        iconColor: AppColors.dieselAccent,
-                        iconBg: AppColors.dieselBg,
-                        title: 'Business Mode',
-                        subtitle:
-                            'Organize proof photos by category for your business workflow.',
-                        onTap: _isLoading
-                            ? null
-                            : () => _selectMode(AppConstants.modeFleet),
-                      ),
-
-                      const Spacer(),
-
-                      Center(
-                        child: Text(
-                          'You can change this anytime from Settings.',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                          // Logo & Title using the uniform design
+                          BrandHeader(
+                            logoSize: logoSize,
+                            titleSize: titleSize,
+                            subtitleSize: subtitleSize,
+                            taglineSize: taglineSize,
                           ),
-                        ),
+
+                          SizedBox(height: spacingLogoToText),
+
+                          Text(
+                            'How would you like to use GeoProof?',
+                            style: GoogleFonts.inter(
+                              fontSize: isSmall ? 15.0 : 17.0,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Simple GPS Card
+                          _ModeCard(
+                            id: 'simple_mode_card',
+                            icon: Icons.camera_alt_rounded,
+                            iconColor: AppColors.cleaningAccent,
+                            iconBg: AppColors.cleaningBg,
+                            title: 'Simple GPS Camera',
+                            subtitle:
+                                'Take GPS-stamped photos with your name & location. Opens camera instantly.',
+                            onTap: _isLoading
+                                ? null
+                                : () => _selectMode(AppConstants.modeSimple),
+                          ),
+
+                          SizedBox(height: spacingBetweenCards),
+
+                          // Business Card
+                          _ModeCard(
+                            id: 'fleet_mode_card',
+                            icon: Icons.business_center_rounded,
+                            iconColor: AppColors.dieselAccent,
+                            iconBg: AppColors.dieselBg,
+                            title: 'Business Mode',
+                            subtitle:
+                                'Organize proof photos by category for your business workflow.',
+                            onTap: _isLoading
+                                ? null
+                                : () => _selectMode(AppConstants.modeFleet),
+                          ),
+
+                          SizedBox(height: isSmall ? 20.0 : 32.0),
+
+                          Center(
+                            child: Text(
+                              'You can change this anytime from Settings.',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                );
+              },
             ),
           ),
         ],

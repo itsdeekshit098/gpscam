@@ -45,7 +45,7 @@ class _PhotoDetailScreenState extends State<PhotoDetailScreen> {
   void _shareCurrentPhoto() {
     if (_photos.isEmpty) return;
     final photo = _photos[_currentIndex];
-    final shareText = '🏷️ ${photo.category} | 👤 ${photo.driverName}\n📍 ${photo.address}\n🌐 ${photo.latitude}, ${photo.longitude}\n📅 ${photo.timestamp}';
+    final shareText = '🏷️ ${photo.category} | 👤 ${photo.userName}\n📍 ${photo.address}\n🌐 ${photo.latitude}, ${photo.longitude}\n📅 ${photo.timestamp}';
     Share.shareXFiles([XFile(photo.filePath)], text: shareText);
   }
 
