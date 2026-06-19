@@ -1,6 +1,6 @@
 {
-    "name": "gpscam",
-    "short_name": "gpscam",
+    "name": "GPS Camera - GeoProof",
+    "short_name": "GPS Camera",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

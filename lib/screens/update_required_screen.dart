@@ -128,7 +128,7 @@ class UpdateRequiredScreen extends StatelessWidget {
                       const SizedBox(height: 12),
 
                       Text(
-                        'This version of GeoProof is no longer supported. '
+                        'This version of GPS Camera - GeoProof is no longer supported. '
                         'Please update to the latest version to continue.',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(

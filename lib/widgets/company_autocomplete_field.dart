@@ -130,49 +130,54 @@ class _CompanyAutocompleteFieldState extends State<CompanyAutocompleteField> {
                       left: isSmall ? 14 : 20,
                       right: isSmall ? 10 : 14,
                     ),
-                    child: _isLoading
-                        ? SizedBox(
-                            width: iconSize,
-                            height: iconSize,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2.0,
-                              color: Color(0xFF0876F7),
-                            ),
-                          )
-                        : Icon(widget.icon, color: const Color(0xFF0876F7), size: iconSize),
+                    child: Icon(widget.icon, color: const Color(0xFF0876F7), size: iconSize),
                   ),
                   prefixIconConstraints: BoxConstraints(minWidth: isSmall ? 50 : 70),
-                  suffixIcon: AnimatedBuilder(
-                    animation: fieldFocusNode,
-                    builder: (context, child) {
-                      final bool isFocused = fieldFocusNode.hasFocus;
-                      return GestureDetector(
-                        onTap: () {
-                          if (isFocused) {
-                            fieldFocusNode.unfocus();
-                          } else {
-                            fieldFocusNode.requestFocus();
-                          }
-                        },
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
+                  suffixIcon: _isLoading
+                      ? SizedBox(
                           width: isSmall ? 40 : 50,
                           child: Center(
-                            child: AnimatedRotation(
-                              turns: isFocused ? 0.5 : 0.0,
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeInOut,
-                              child: Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: const Color(0xFF8A96A7),
-                                size: iconSize,
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Color(0xFF0876F7),
                               ),
                             ),
                           ),
+                        )
+                      : AnimatedBuilder(
+                          animation: fieldFocusNode,
+                          builder: (context, child) {
+                            final bool isFocused = fieldFocusNode.hasFocus;
+                            return GestureDetector(
+                              onTap: () {
+                                if (isFocused) {
+                                  fieldFocusNode.unfocus();
+                                } else {
+                                  fieldFocusNode.requestFocus();
+                                }
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: SizedBox(
+                                width: isSmall ? 40 : 50,
+                                child: Center(
+                                  child: AnimatedRotation(
+                                    turns: isFocused ? 0.5 : 0.0,
+                                    duration: const Duration(milliseconds: 200),
+                                    curve: Curves.easeInOut,
+                                    child: Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: const Color(0xFF8A96A7),
+                                      size: iconSize,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                   suffixIconConstraints: BoxConstraints(minWidth: isSmall ? 40 : 50),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,

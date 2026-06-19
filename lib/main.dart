@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'utils/constants.dart';
 import 'services/database_service.dart';
 import 'services/connectivity_service.dart';
@@ -262,9 +263,9 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Column(
                     children: [
                       Text(
-                        'GeoProof',
+                        'GPS Camera',
                         style: GoogleFonts.outfit(
-                          fontSize: 34,
+                          fontSize: 32,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF004BD6),
                           letterSpacing: -0.5,
@@ -272,12 +273,12 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'GPS Map Camera & Timestamp',
+                        '- GeoProof',
                         style: GoogleFonts.inter(
-                          fontSize: 14,
+                          fontSize: 18,
                           color: const Color(0xFF5C6B73),
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.1,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
@@ -310,14 +311,20 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _textOpacity.value,
                 child: child,
               ),
-              child: Text(
-                'Version 2.4.1',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: const Color(0xFF5C6B73).withAlpha(130),
-                  fontWeight: FontWeight.w500,
-                ),
+              child: FutureBuilder<PackageInfo>(
+                future: PackageInfo.fromPlatform(),
+                builder: (context, snapshot) {
+                  final version = snapshot.hasData ? snapshot.data!.version : '';
+                  return Text(
+                    'Version $version',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: const Color(0xFF5C6B73).withAlpha(130),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  );
+                },
               ),
             ),
           ),

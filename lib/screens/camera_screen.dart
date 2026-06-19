@@ -521,7 +521,7 @@ class _CameraScreenState extends State<CameraScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 _cameraPermissionDenied
-                                    ? 'Please enable camera access in your device settings to capture proof photos with GeoProof.'
+                                    ? 'Please enable camera access in your device settings to capture proof photos with GPS Camera - GeoProof.'
                                     : 'Please enable location access in your device settings to stamp verified GPS coordinates on your photos.',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -1213,7 +1213,7 @@ class _CameraScreenState extends State<CameraScreen> {
         if (!widget.isFleetMode) ...[
           SizedBox(height: pad * 0.25),
           Text(
-            'GeoProof GPS Camera',
+            'GPS Camera - GeoProof',
             style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.5),
                 fontSize: smallFs,

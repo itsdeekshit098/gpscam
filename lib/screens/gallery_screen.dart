@@ -114,7 +114,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (_selectedPhotos.isEmpty) return;
     final xFiles = _selectedPhotos.map((p) => XFile(p.filePath)).toList();
     final shareText =
-        'Sharing ${_selectedPhotos.length} watermarked photos from GeoProof GPS Camera.';
+        'Sharing ${_selectedPhotos.length} watermarked photos from GPS Camera - GeoProof.';
     Share.shareXFiles(xFiles, text: shareText);
     _exitSelectionMode();
   }

@@ -22,9 +22,9 @@ class AppColors {
 }
 
 class AppConstants {
-  static const String appName = 'GeoProof GPS Camera';
-  static const String appBranding = 'GeoProof GPS Camera';
-  static const String companyName = 'GeoProof GPS Camera';
+  static const String appName = 'GPS Camera - GeoProof';
+  static const String appBranding = 'GPS Camera - GeoProof';
+  static const String companyName = 'GPS Camera - GeoProof';
 
   // App modes
   static const String modeSimple = 'simple';

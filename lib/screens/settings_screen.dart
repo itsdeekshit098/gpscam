@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_dialog.dart';
@@ -767,20 +769,26 @@ class _SettingsFooter extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'GeoProof GPS Camera',
+              'GPS Camera - GeoProof',
               style: GoogleFonts.outfit(
                 color: const Color(0xFF0BA7FF),
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const Text(
-              'Version 2.4.1',
-              style: TextStyle(
-                color: Color(0xFF8A96A7),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+            FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final version = snapshot.hasData ? snapshot.data!.version : '';
+                return Text(
+                  'Version $version',
+                  style: const TextStyle(
+                    color: Color(0xFF8A96A7),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                );
+              },
             ),
           ],
         ),

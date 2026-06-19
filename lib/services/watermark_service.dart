@@ -221,7 +221,7 @@ class WatermarkService {
     drawText('📅 $timeStr', smallFontSize, whiteColor, FontWeight.normal);
     
     if (!isFleetMode) {
-      drawText('GeoProof GPS Camera', smallFontSize, whiteColor.withValues(alpha: 0.5), FontWeight.normal);
+      drawText('GPS Camera - GeoProof', smallFontSize, whiteColor.withValues(alpha: 0.5), FontWeight.normal);
     }
 
     // 6. Convert recorder to ui.Image

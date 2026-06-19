@@ -1,4 +1,4 @@
-# gpscam
+# GPS Camera - GeoProof
 
 A new Flutter project.
 

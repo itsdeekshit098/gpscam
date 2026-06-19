@@ -114,7 +114,7 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
                           SizedBox(height: spacingLogoToText),
 
                           Text(
-                            'How would you like to use GeoProof?',
+                            'How would you like to use GPS Camera - GeoProof?',
                             style: GoogleFonts.inter(
                               fontSize: isSmall ? 15.0 : 17.0,
                               fontWeight: FontWeight.w600,

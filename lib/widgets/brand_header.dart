@@ -51,11 +51,11 @@ class BrandHeader extends StatelessWidget {
             ),
             children: const [
               TextSpan(
-                text: 'Geo',
+                text: 'GPS ',
                 style: TextStyle(color: Color(0xFF0B2352)),
               ),
               TextSpan(
-                text: 'Proof',
+                text: 'Camera',
                 style: TextStyle(color: Color(0xFF1975F7)),
               ),
             ],
@@ -63,7 +63,7 @@ class BrandHeader extends StatelessWidget {
         ),
         SizedBox(height: isSmall ? 4 : 6),
         Text(
-          'GPS Camera',
+          '- GeoProof',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: const Color(0xFF536379),
