@@ -4,8 +4,6 @@ import '../utils/constants.dart';
 import 'camera_screen.dart';
 import 'gallery_screen.dart';
 import 'settings_screen.dart';
-import '../widgets/no_internet_overlay.dart';
-import '../services/connectivity_service.dart';
 
 /// The home screen for Simple GPS Mode.
 /// The camera IS the home — no category selection, no home screen.

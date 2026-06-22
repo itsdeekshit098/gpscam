@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../widgets/brand_background.dart';
 import '../widgets/brand_header.dart';
 
@@ -93,13 +94,19 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
                   opacity: _fadeAnim,
                   child: SlideTransition(
                     position: _slideAnim,
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Align(
+                      alignment: Alignment.topCenter,
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: screenHeight),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        constraints: const BoxConstraints(
+                          maxWidth: Responsive.tabletBreakpoint + 200, // 800px max
+                        ),
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: screenHeight),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           SizedBox(height: spacingTop),
 
@@ -165,7 +172,9 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen>
                             ),
                           ),
                           const SizedBox(height: 24),
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

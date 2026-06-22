@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 
 class SimpleSetupScreen extends StatefulWidget {
   const SimpleSetupScreen({Key? key}) : super(key: key);
@@ -70,15 +71,23 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
             position: _slideAnim,
             child: LayoutBuilder(
               builder: (context, constraints) {
+                final bool isTablet =
+                    constraints.maxWidth >= Responsive.tabletBreakpoint;
                 final bool isSmall = constraints.maxHeight < 660;
                 return Column(
                   children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isTablet ? 560.0 : double.infinity,
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         SizedBox(height: isSmall ? 24.0 : 48.0),
 
                         // Header
@@ -225,7 +234,9 @@ class _SimpleSetupScreenState extends State<SimpleSetupScreen>
                           ),
                         ),
                         SizedBox(height: isSmall ? 12.0 : 24.0),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

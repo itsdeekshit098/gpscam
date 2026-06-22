@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../widgets/custom_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -38,7 +38,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _appMode = mode;
       _userName = rawUserName == '__skipped__' ? '' : rawUserName;
       _userCompany = prefs.getString(AppConstants.prefsUserCompanyKey) ?? '';
-      _fleetUserName = prefs.getString(AppConstants.prefsFleetUserNameKey) ?? '';
+      _fleetUserName =
+          prefs.getString(AppConstants.prefsFleetUserNameKey) ?? '';
       _fleetCompany = prefs.getString(AppConstants.prefsCompanyNameKey) ?? '';
       _isLoading = false;
     });
@@ -81,7 +82,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => CustomConfirmDialog(
-        title: isGoingSimple ? 'Switch to Simple Mode?' : 'Switch to Business Mode?',
+        title: isGoingSimple
+            ? 'Switch to Simple Mode?'
+            : 'Switch to Business Mode?',
         message: isGoingSimple
             ? 'This will change your home screen to camera-only mode. Your photos and data are safe.'
             : 'This will switch to the business workflow with categories and company branding. Your photos are safe.',
@@ -126,113 +129,142 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final bool isSimple = _appMode == AppConstants.modeSimple;
     final bool isFleet = _appMode == AppConstants.modeFleet;
+    final bool isTablet = Responsive.isTablet(context);
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF004BD6),
-              Color(0xFF006BFF),
-            ],
-          ),
-        ),
+        color: isTablet ? AppColors.background : null,
+        decoration: isTablet
+            ? null
+            : const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF004BD6), Color(0xFF006BFF)],
+                ),
+              ),
         child: _isLoading
             ? const Center(
-                child: CircularProgressIndicator(color: Colors.white),
+                child: CircularProgressIndicator(color: AppColors.primary),
               )
             : Column(
                 children: [
                   // ── Header ── grows naturally to fit content, no fixed height
                   SafeArea(
                     bottom: false,
-                    child: Stack(
-                      children: [
-                        // Decorative dots + waves behind header text
-                        Positioned.fill(
-                          child: CustomPaint(
-                            painter: _HeaderDecorationPainter(),
-                          ),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: isTablet ? AppColors.primary : null,
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(isTablet ? 32 : 0),
+                          bottomRight: Radius.circular(isTablet ? 32 : 0),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () => Navigator.maybePop(context),
-                                    child: Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withAlpha(20),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white.withAlpha(60),
-                                          width: 1.0,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.arrow_back_rounded,
-                                        color: Colors.white,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Text(
-                                    'Settings',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
+                      ),
+                      child: Stack(
+                        children: [
+                          // Decorative dots + waves behind header text
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: _HeaderDecorationPainter(),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.center,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: isTablet ? 980.0 : double.infinity,
                               ),
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  isTablet ? 28 : 24,
+                                  isTablet ? 20 : 16,
+                                  isTablet ? 28 : 24,
+                                  isTablet ? 24 : 20,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEBF3FC),
-                                  borderRadius: BorderRadius.circular(8.0),
-                                ),
-                                child: Row(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      isFleet
-                                          ? Icons.business_center_rounded
-                                          : Icons.camera_alt_rounded,
-                                      color: const Color(0xFF006BFF),
-                                      size: 18,
+                                    Row(
+                                      children: [
+                                        GestureDetector(
+                                          onTap: () =>
+                                              Navigator.maybePop(context),
+                                          child: Container(
+                                            width: 44,
+                                            height: 44,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withAlpha(20),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.white.withAlpha(
+                                                  60,
+                                                ),
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.arrow_back_rounded,
+                                              color: Colors.white,
+                                              size: 24,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Text(
+                                          'Settings',
+                                          style: GoogleFonts.outfit(
+                                            color: Colors.white,
+                                            fontSize: isTablet ? 30 : 26,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      isFleet
-                                          ? 'Business Mode'
-                                          : 'Simple GPS Mode',
-                                      style: const TextStyle(
-                                        color: Color(0xFF006BFF),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
+                                    const SizedBox(height: 16),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEBF3FC),
+                                        borderRadius: BorderRadius.circular(
+                                          8.0,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isFleet
+                                                ? Icons.business_center_rounded
+                                                : Icons.camera_alt_rounded,
+                                            color: const Color(0xFF006BFF),
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            isFleet
+                                                ? 'Business Mode'
+                                                : 'Simple GPS Mode',
+                                            style: const TextStyle(
+                                              color: Color(0xFF006BFF),
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
@@ -241,20 +273,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final isWide = constraints.maxWidth > 480;
-                        final double contentWidth =
-                            isWide ? 440.0 : constraints.maxWidth;
+                        final double contentWidth = isTablet
+                            ? 760.0
+                            : isWide
+                            ? 440.0
+                            : constraints.maxWidth;
 
                         return Align(
                           alignment: Alignment.topCenter,
-                          child: SizedBox(
+                          child: Container(
                             width: contentWidth,
+                            margin: EdgeInsets.only(
+                              top: isTablet ? 28 : 0,
+                              bottom: isTablet ? 24 : 0,
+                            ),
                             child: Container(
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.only(
-                                  topLeft: Radius.circular(36.0),
-                                  topRight: Radius.circular(36.0),
+                                  topLeft: const Radius.circular(36.0),
+                                  topRight: const Radius.circular(36.0),
+                                  bottomLeft: Radius.circular(
+                                    isTablet ? 36.0 : 0,
+                                  ),
+                                  bottomRight: Radius.circular(
+                                    isTablet ? 36.0 : 0,
+                                  ),
                                 ),
+                                boxShadow: isTablet
+                                    ? [
+                                        BoxShadow(
+                                          color: const Color(
+                                            0xFF143767,
+                                          ).withAlpha(18),
+                                          blurRadius: 28,
+                                          offset: const Offset(0, 14),
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: SafeArea(
@@ -404,8 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                               ? 'Not set'
                                                               : _fleetUserName,
                                                           onTap: () => _showEditDialog(
-                                                            title:
-                                                                'Edit Name',
+                                                            title: 'Edit Name',
                                                             currentValue:
                                                                 _fleetUserName,
                                                             hint:

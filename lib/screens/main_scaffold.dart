@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../services/database_service.dart';
 import 'home_screen.dart';
 import 'gallery_screen.dart';
@@ -30,18 +31,18 @@ class MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
-    _screens = [
-      const HomeScreen(),
-      const GalleryScreen(),
-    ];
+    _screens = [const HomeScreen(), const GalleryScreen()];
     _loadUserName();
   }
 
   Future<void> _loadUserName() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _fleetUserName = prefs.getString(AppConstants.prefsFleetUserNameKey) ?? 'User';
-      _companyName = prefs.getString(AppConstants.prefsCompanyNameKey) ?? AppConstants.companyName;
+      _fleetUserName =
+          prefs.getString(AppConstants.prefsFleetUserNameKey) ?? 'User';
+      _companyName =
+          prefs.getString(AppConstants.prefsCompanyNameKey) ??
+          AppConstants.companyName;
     });
   }
 
@@ -64,9 +65,13 @@ class MainScaffoldState extends State<MainScaffold> {
   }
 
   void _showCategorySelection() {
+    final screenWidth = MediaQuery.of(context).size.width;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      constraints: screenWidth >= Responsive.tabletBreakpoint
+          ? BoxConstraints(maxWidth: 560, minWidth: 0)
+          : null,
       builder: (BuildContext context) {
         return Container(
           decoration: const BoxDecoration(
@@ -85,20 +90,20 @@ class MainScaffoldState extends State<MainScaffold> {
                 'Select Category to Take Photo',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Choose the type of photo you want to capture',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 24),
-              
+
               // Category Options
               _buildCategoryOption(
                 context,
@@ -163,10 +168,7 @@ class MainScaffoldState extends State<MainScaffold> {
                 color: Colors.white,
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(
-                    color: accentColor.withOpacity(0.1),
-                    blurRadius: 4,
-                  ),
+                  BoxShadow(color: accentColor.withOpacity(0.1), blurRadius: 4),
                 ],
               ),
               child: Icon(icon, color: accentColor, size: 24),
@@ -201,11 +203,18 @@ class MainScaffoldState extends State<MainScaffold> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label, {bool isProcessing = false}) {
+  Widget _buildNavItem(
+    int index,
+    IconData icon,
+    String label, {
+    bool isProcessing = false,
+  }) {
     final bool isSelected = _currentIndex == index;
-    final Color color = isSelected ? AppColors.primary : AppColors.textSecondary;
+    final Color color = isSelected
+        ? AppColors.primary
+        : AppColors.textSecondary;
     final bool isDisabled = index == 1 && isProcessing;
-    
+
     return Expanded(
       child: InkWell(
         onTap: isDisabled
@@ -229,7 +238,9 @@ class MainScaffoldState extends State<MainScaffold> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isSelected ? AppColors.primary : AppColors.textSecondary,
+                          isSelected
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
                         ),
                       ),
                     ),
@@ -239,7 +250,9 @@ class MainScaffoldState extends State<MainScaffold> {
             Text(
               label,
               style: TextStyle(
-                color: isDisabled ? AppColors.textSecondary.withOpacity(0.5) : color,
+                color: isDisabled
+                    ? AppColors.textSecondary.withOpacity(0.5)
+                    : color,
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
@@ -249,7 +262,9 @@ class MainScaffoldState extends State<MainScaffold> {
               height: 3,
               width: 20,
               decoration: BoxDecoration(
-                color: isSelected && !isDisabled ? AppColors.primary : Colors.transparent,
+                color: isSelected && !isDisabled
+                    ? AppColors.primary
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(1.5),
               ),
             ),
@@ -270,15 +285,34 @@ class MainScaffoldState extends State<MainScaffold> {
     }
 
     final categories = [
-      (AppConstants.categoryCleaning, Icons.cleaning_services, AppColors.cleaningAccent, AppColors.cleaningBg),
-      (AppConstants.categoryDiesel, Icons.local_gas_station, AppColors.dieselAccent, AppColors.dieselBg),
-      (AppConstants.categoryRepairs, Icons.build, AppColors.repairsAccent, AppColors.repairsBg),
+      (
+        AppConstants.categoryCleaning,
+        Icons.cleaning_services,
+        AppColors.cleaningAccent,
+        AppColors.cleaningBg,
+      ),
+      (
+        AppConstants.categoryDiesel,
+        Icons.local_gas_station,
+        AppColors.dieselAccent,
+        AppColors.dieselBg,
+      ),
+      (
+        AppConstants.categoryRepairs,
+        Icons.build,
+        AppColors.repairsAccent,
+        AppColors.repairsBg,
+      ),
     ];
 
+    final screenWidth = MediaQuery.of(context).size.width;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      constraints: screenWidth >= Responsive.tabletBreakpoint
+          ? BoxConstraints(maxWidth: 560, minWidth: 0)
+          : null,
       builder: (_) {
         return Container(
           decoration: const BoxDecoration(
@@ -327,11 +361,17 @@ class MainScaffoldState extends State<MainScaffold> {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: bg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: accent.withOpacity(0.2), width: 1.5),
+                      border: Border.all(
+                        color: accent.withOpacity(0.2),
+                        width: 1.5,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -349,18 +389,25 @@ class MainScaffoldState extends State<MainScaffold> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(catName,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                          color: AppColors.textPrimary)),
-                                  Text('$count photos',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: accent)),
+                                  Text(
+                                    catName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$count photos',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: accent,
+                                    ),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 6),
@@ -369,7 +416,9 @@ class MainScaffoldState extends State<MainScaffold> {
                                 child: LinearProgressIndicator(
                                   value: pct,
                                   backgroundColor: accent.withOpacity(0.12),
-                                  valueColor: AlwaysStoppedAnimation<Color>(accent),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    accent,
+                                  ),
                                   minHeight: 5,
                                 ),
                               ),
@@ -390,11 +439,221 @@ class MainScaffoldState extends State<MainScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTablet = Responsive.isTablet(context);
+    return isTablet ? _buildTabletLayout() : _buildMobileLayout();
+  }
+
+  /// Tablet layout: centered floating dock on the bottom.
+  Widget _buildTabletLayout() {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 124),
+            child: IndexedStack(index: _currentIndex, children: _screens),
+          ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 18,
+            child: SafeArea(
+              top: false,
+              child: Center(child: _buildTabletDock()),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildTabletDock() {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Container(
+        height: 82,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.08),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.textPrimary.withValues(alpha: 0.12),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            _buildTabletDockNavItem(
+              0,
+              Icons.home_rounded,
+              Icons.home_outlined,
+              'Home',
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: DatabaseService.isProcessingPhoto,
+              builder: (context, isProcessing, _) {
+                return _buildTabletDockNavItem(
+                  1,
+                  Icons.photo_library_rounded,
+                  Icons.photo_library_outlined,
+                  'Gallery',
+                  isProcessing: isProcessing,
+                );
+              },
+            ),
+            Tooltip(
+              message: 'Take Photo',
+              child: GestureDetector(
+                onTap: _showCategorySelection,
+                child: Container(
+                  width: 66,
+                  height: 66,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.34),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                ),
+              ),
+            ),
+            _buildTabletDockAction(
+              icon: Icons.bar_chart_rounded,
+              label: 'Reports',
+              onTap: _showReportsSheet,
+            ),
+            _buildTabletDockAction(
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ).then((_) => _loadUserName()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabletDockNavItem(
+    int index,
+    IconData selectedIcon,
+    IconData unselectedIcon,
+    String label, {
+    bool isProcessing = false,
+  }) {
+    final bool isSelected = _currentIndex == index;
+    final Color color = isSelected
+        ? AppColors.primary
+        : AppColors.textSecondary;
+    return Expanded(
+      child: InkWell(
+        onTap: isProcessing
+            ? null
+            : () => setState(() => _currentIndex = index),
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.1)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              isProcessing
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.textSecondary,
+                      ),
+                    )
+                  : Icon(
+                      isSelected ? selectedIcon : unselectedIcon,
+                      color: color,
+                      size: 24,
+                    ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabletDockAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: AppColors.textSecondary, size: 24),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ── Mobile layout: BottomAppBar + FAB ─────────────────────────────────
+  Widget _buildMobileLayout() {
+    return Scaffold(
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomAppBar(
         color: AppColors.surface,
         elevation: 16,
@@ -469,8 +728,11 @@ class MainScaffoldState extends State<MainScaffold> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const SizedBox(height: 8),
-            const Icon(Icons.bar_chart_rounded,
-                color: AppColors.textSecondary, size: 24),
+            const Icon(
+              Icons.bar_chart_rounded,
+              color: AppColors.textSecondary,
+              size: 24,
+            ),
             const SizedBox(height: 4),
             const Text(
               'Reports',
@@ -495,15 +757,20 @@ class MainScaffoldState extends State<MainScaffold> {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const SettingsScreen()),
-          ).then((_) => _loadUserName()); // Reload name in case edited in settings
+          ).then(
+            (_) => _loadUserName(),
+          ); // Reload name in case edited in settings
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const SizedBox(height: 8),
-            const Icon(Icons.settings_outlined,
-                color: AppColors.textSecondary, size: 24),
+            const Icon(
+              Icons.settings_outlined,
+              color: AppColors.textSecondary,
+              size: 24,
+            ),
             const SizedBox(height: 4),
             const Text(
               'Settings',

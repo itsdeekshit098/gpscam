@@ -7,6 +7,7 @@ import '../models/photo_record.dart';
 import '../services/database_service.dart';
 import '../services/storage_service.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../widgets/custom_dialog.dart';
 import 'photo_detail_screen.dart';
 
@@ -210,273 +211,375 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTablet = Responsive.isTablet(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _isSelectionMode
           ? _buildSelectionAppBar()
+          : isTablet
+          ? null
           : _buildDefaultAppBar(),
-      body: Column(
+      body: isTablet ? _buildTabletBody() : _buildMobileBody(),
+    );
+  }
+
+  Widget _buildMobileBody() {
+    return Column(
+      children: [
+        if (!_isSelectionMode && !_isSimpleMode) _buildFilterBar(false),
+        Expanded(child: _buildPhotoContent(false)),
+      ],
+    );
+  }
+
+  Widget _buildTabletBody() {
+    return SafeArea(
+      bottom: false,
+      child: Column(
         children: [
-          // Filter Bar — only in fleet mode and not in selection mode
-          if (!_isSelectionMode && !_isSimpleMode)
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  children: _filterCategories.map((category) {
-                    final isSelected = category == _selectedCategory;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: ChoiceChip(
-                        label: Text(
-                          category,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            fontSize: 13,
-                          ),
-                        ),
-                        selected: isSelected,
-                        onSelected: (bool selected) {
-                          if (selected) _onCategorySelected(category);
-                        },
-                        selectedColor: AppColors.primary,
-                        backgroundColor: Colors.grey[100],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: isSelected
-                                ? Colors.transparent
-                                : Colors.grey[200]!,
-                            width: 1,
-                          ),
-                        ),
-                        elevation: isSelected ? 2 : 0,
-                        pressElevation: 1,
+          _buildTabletHeader(),
+          if (!_isSelectionMode && !_isSimpleMode) _buildFilterBar(true),
+          Expanded(child: _buildPhotoContent(true)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabletHeader() {
+    final bool canNavigateBack = Navigator.canPop(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 10),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Row(
+            children: [
+              if (canNavigateBack)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Tooltip(
+                    message: 'Back',
+                    child: IconButton.filledTonal(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: AppColors.textPrimary,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        fixedSize: const Size(48, 48),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Gallery',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 30,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _photos.length == 1
+                          ? '1 photo saved'
+                          : '${_photos.length} photos saved',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-
-          // Photo Grid
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  )
-                : _photos.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.photo_library_outlined,
-                          size: 64,
-                          color: Colors.grey[400],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No photos found for this category.',
-                          style: TextStyle(
-                            color: Colors.grey[500],
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16.0),
-                    gridDelegate:
-                        SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: MediaQuery.of(context).orientation == Orientation.landscape ? 5 : (MediaQuery.of(context).size.width < 360 ? 2 : 3),
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 1.0,
-                        ),
-                    itemCount: _photos.length,
-                    itemBuilder: (context, index) {
-                      final photo = _photos[index];
-                      final isSelected = _selectedPhotos.contains(photo);
-
-                      return GestureDetector(
-                        onTap: () {
-                          if (_isSelectionMode) {
-                            _toggleSelection(photo);
-                          } else {
-                            Navigator.push(
-                              context,
-                              PageRouteBuilder(
-                                transitionDuration: const Duration(
-                                  milliseconds: 200,
-                                ),
-                                reverseTransitionDuration: const Duration(
-                                  milliseconds: 150,
-                                ),
-                                pageBuilder:
-                                    (context, animation, secondaryAnimation) =>
-                                        PhotoDetailScreen(
-                                          photos: _photos,
-                                          initialIndex: index,
-                                        ),
-                                transitionsBuilder:
-                                    (
-                                      context,
-                                      animation,
-                                      secondaryAnimation,
-                                      child,
-                                    ) {
-                                      return FadeTransition(
-                                        opacity: animation,
-                                        child: child,
-                                      );
-                                    },
-                              ),
-                            );
-                          }
-                        },
-                        onLongPress: () {
-                          if (!_isSelectionMode) {
-                            _enterSelectionMode(photo);
-                          }
-                        },
-                        child: Hero(
-                          tag: 'photo_${photo.id}',
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : Colors.grey[200]!,
-                                width: isSelected ? 2 : 1,
-                              ),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(11.0),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.file(
-                                    File(photo.filePath),
-                                    fit: BoxFit.cover,
-                                    cacheWidth:
-                                        250, // Decodes image at thumbnail size in memory for zero lag scrolling
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Container(
-                                        color: Colors.grey[100],
-                                        alignment: Alignment.center,
-                                        child: const Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.grey,
-                                        ),
-                                      );
-                                    },
-                                  ),
-
-                                  // Dark selection overlay
-                                  if (isSelected)
-                                    Container(
-                                      color: AppColors.primary.withOpacity(
-                                        0.25,
-                                      ),
-                                    ),
-
-                                  // Category badge overlay — only in fleet mode
-                                  if (!_isSelectionMode &&
-                                      !_isSimpleMode &&
-                                      photo.category.isNotEmpty)
-                                    Positioned(
-                                      bottom: 6,
-                                      left: 6,
-                                      right: 6,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.6),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          photo.category,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ),
-
-                                  // Selection checkboxes overlay
-                                  if (_isSelectionMode)
-                                    Positioned(
-                                      top: 6,
-                                      right: 6,
-                                      child: isSelected
-                                          ? Container(
-                                              decoration: const BoxDecoration(
-                                                color: AppColors.primary,
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(
-                                                Icons.check,
-                                                color: Colors.white,
-                                                size: 18,
-                                              ),
-                                            )
-                                          : Container(
-                                              width: 18,
-                                              height: 18,
-                                              decoration: BoxDecoration(
-                                                color: Colors.black26,
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 1.5,
-                                                ),
-                                              ),
-                                            ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
+              if (_photos.isNotEmpty)
+                Tooltip(
+                  message: 'Select photos',
+                  child: IconButton.filledTonal(
+                    onPressed: () {
+                      setState(() {
+                        _isSelectionMode = true;
+                      });
                     },
+                    icon: const Icon(Icons.checklist_rounded),
+                    color: AppColors.primary,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                      fixedSize: const Size(48, 48),
+                    ),
                   ),
+                ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
 
-          // Option 2 Ad (Above bottom navigation bar, below grid)
-          /* if (!_isSelectionMode)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4.0),
-              child: Center(child: AdBanner(size: AdSize.banner)),
-            ), */
+  Widget _buildFilterBar(bool isTablet) {
+    final Widget filterRow = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: isTablet ? 0 : 16.0),
+      child: Row(
+        children: _filterCategories.map((category) {
+          final isSelected = category == _selectedCategory;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: ChoiceChip(
+              label: Text(
+                category,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontSize: isTablet ? 14 : 13,
+                ),
+              ),
+              selected: isSelected,
+              showCheckmark: true,
+              checkmarkColor: isSelected ? Colors.white : AppColors.primary,
+              onSelected: (bool selected) {
+                if (selected) _onCategorySelected(category);
+              },
+              selectedColor: AppColors.primary,
+              backgroundColor: isTablet ? Colors.white : Colors.grey[100],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+                side: BorderSide(
+                  color: isSelected ? Colors.transparent : Colors.grey[200]!,
+                  width: 1,
+                ),
+              ),
+              elevation: isSelected ? 2 : 0,
+              pressElevation: 1,
+              padding: EdgeInsets.symmetric(
+                horizontal: isTablet ? 12 : 8,
+                vertical: isTablet ? 9 : 6,
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+
+    if (!isTablet) {
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: filterRow,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 4, 28, 18),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: filterRow,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoContent(bool isTablet) {
+    final Widget content = _isLoading
+        ? const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          )
+        : _photos.isEmpty
+        ? _buildEmptyState()
+        : _buildPhotoGrid(isTablet);
+
+    if (!isTablet) return content;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 980),
+        child: content,
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.photo_library_outlined, size: 64, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            'No photos found for this category.',
+            style: TextStyle(color: Colors.grey[500], fontSize: 15),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPhotoGrid(bool isTablet) {
+    return GridView.builder(
+      padding: EdgeInsets.fromLTRB(
+        isTablet ? 28 : 16,
+        isTablet ? 8 : 16,
+        isTablet ? 28 : 16,
+        isTablet ? 32 : 16,
+      ),
+      gridDelegate: isTablet
+          ? const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 1.0,
+            )
+          : SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: Responsive.photoGridColumns(context),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.0,
+            ),
+      itemCount: _photos.length,
+      itemBuilder: (context, index) {
+        final photo = _photos[index];
+        final isSelected = _selectedPhotos.contains(photo);
+
+        return _buildPhotoTile(photo, isSelected, index);
+      },
+    );
+  }
+
+  Widget _buildPhotoTile(PhotoRecord photo, bool isSelected, int index) {
+    return GestureDetector(
+      onTap: () {
+        if (_isSelectionMode) {
+          _toggleSelection(photo);
+        } else {
+          Navigator.push(
+            context,
+            PageRouteBuilder(
+              transitionDuration: const Duration(milliseconds: 200),
+              reverseTransitionDuration: const Duration(milliseconds: 150),
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  PhotoDetailScreen(photos: _photos, initialIndex: index),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+            ),
+          );
+        }
+      },
+      onLongPress: () {
+        if (!_isSelectionMode) {
+          _enterSelectionMode(photo);
+        }
+      },
+      child: Hero(
+        tag: 'photo_${photo.id}',
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
+            border: Border.all(
+              color: isSelected ? AppColors.primary : Colors.white,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(13.0),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.file(
+                  File(photo.filePath),
+                  fit: BoxFit.cover,
+                  cacheWidth: 320,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: Colors.grey[100],
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.grey,
+                      ),
+                    );
+                  },
+                ),
+
+                if (isSelected)
+                  Container(color: AppColors.primary.withValues(alpha: 0.25)),
+
+                if (!_isSelectionMode &&
+                    !_isSimpleMode &&
+                    photo.category.isNotEmpty)
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.62),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        photo.category,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+
+                if (_isSelectionMode)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: isSelected
+                        ? Container(
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          )
+                        : Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: Colors.black26,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

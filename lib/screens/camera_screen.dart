@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
@@ -8,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../utils/constants.dart';
+import '../utils/responsive.dart';
 import '../services/connectivity_service.dart';
 import '../services/location_service.dart';
 import '../services/time_service.dart';
@@ -57,8 +59,7 @@ class _CameraScreenState extends State<CameraScreen> {
   // Flash parameters
   FlashMode _flashMode = FlashMode.auto;
 
-  // Photo session count & thumbnail
-  int _photoCount = 0;
+  // Photo session thumbnail
   File? _thumbnailFile;
 
   // Capture feedback
@@ -103,7 +104,8 @@ class _CameraScreenState extends State<CameraScreen> {
     final cameraStatus = await Permission.camera.status;
     final locationStatus = await Permission.location.status;
 
-    if (cameraStatus.isGranted && (locationStatus.isGranted || locationStatus.isLimited)) {
+    if (cameraStatus.isGranted &&
+        (locationStatus.isGranted || locationStatus.isLimited)) {
       if (mounted) {
         setState(() {
           _isCheckingPermissions = false;
@@ -120,7 +122,8 @@ class _CameraScreenState extends State<CameraScreen> {
     ].request();
 
     final hasCamera = statuses[Permission.camera] == PermissionStatus.granted;
-    final hasLocation = statuses[Permission.location] == PermissionStatus.granted ||
+    final hasLocation =
+        statuses[Permission.location] == PermissionStatus.granted ||
         statuses[Permission.location] == PermissionStatus.limited;
 
     if (mounted) {
@@ -359,7 +362,6 @@ class _CameraScreenState extends State<CameraScreen> {
       // 2. Play white flash overlay & increment counter
       setState(() {
         _isFlashing = true;
-        _photoCount++;
       });
 
       Future.delayed(const Duration(milliseconds: 100), () {
@@ -488,86 +490,82 @@ class _CameraScreenState extends State<CameraScreen> {
           body: SafeArea(
             child: _isCheckingPermissions
                 ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primary,
-                    ),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   )
                 : (_cameraPermissionDenied || _locationPermissionDenied)
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _cameraPermissionDenied
-                                    ? Icons.camera_alt_outlined
-                                    : Icons.location_on_outlined,
-                                color: Colors.white70,
-                                size: 64,
-                              ),
-                              const SizedBox(height: 24),
-                              Text(
-                                _cameraPermissionDenied
-                                    ? 'Camera Permission Required'
-                                    : 'Location Permission Required',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                _cameraPermissionDenied
-                                    ? 'Please enable camera access in your device settings to capture proof photos with GPS Camera - GeoProof.'
-                                    : 'Please enable location access in your device settings to stamp verified GPS coordinates on your photos.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 14,
-                                  height: 1.5,
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-                              ElevatedButton(
-                                onPressed: () async {
-                                  await openAppSettings();
-                                  _checkAndRequestPermissions();
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                child: const Text('Open Settings'),
-                              ),
-                              const SizedBox(height: 16),
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text(
-                                  'Go Back',
-                                  style: TextStyle(color: Colors.white54),
-                                ),
-                              ),
-                            ],
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _cameraPermissionDenied
+                                ? Icons.camera_alt_outlined
+                                : Icons.location_on_outlined,
+                            color: Colors.white70,
+                            size: 64,
                           ),
-                        ),
-                      )
-                    : !_isCameraInitialized
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
+                          const SizedBox(height: 24),
+                          Text(
+                            _cameraPermissionDenied
+                                ? 'Camera Permission Required'
+                                : 'Location Permission Required',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
-                          )
-                        : Stack(
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _cameraPermissionDenied
+                                ? 'Please enable camera access in your device settings to capture proof photos with GPS Camera - GeoProof.'
+                                : 'Please enable location access in your device settings to stamp verified GPS coordinates on your photos.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+                          ElevatedButton(
+                            onPressed: () async {
+                              await openAppSettings();
+                              _checkAndRequestPermissions();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('Open Settings'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text(
+                              'Go Back',
+                              style: TextStyle(color: Colors.white54),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : !_isCameraInitialized
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  )
+                : Stack(
                     fit: StackFit.expand,
                     children: [
                       // Viewfinder
@@ -592,7 +590,8 @@ class _CameraScreenState extends State<CameraScreen> {
                       if (!isConnected)
                         Positioned.fill(
                           child: NoInternetOverlay(
-                            onRetry: () => ConnectivityService().checkInitialConnection(),
+                            onRetry: () =>
+                                ConnectivityService().checkInitialConnection(),
                           ),
                         ),
 
@@ -665,104 +664,109 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   Widget _buildTopBarControls(BuildContext context, bool isConnected) {
+    final bool isTablet = Responsive.isTablet(context);
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool showTitlePill =
+        math.min(screenSize.width, screenSize.height) >= 700;
+
     return Positioned(
-      top: 16,
-      left: 16,
-      right: 16,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Close button — only shown in fleet mode (simple mode: camera IS home)
-          if (widget.isFleetMode)
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white24),
+      top: isTablet ? 22 : 16,
+      left: isTablet ? 30 : 16,
+      right: isTablet ? 30 : 16,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double reservedSideSpace = isTablet ? 320.0 : 132.0;
+          final double titleMaxWidth = math.min(
+            isTablet ? 560.0 : 420.0,
+            math.max(0.0, constraints.maxWidth - reservedSideSpace),
+          );
+
+          return SizedBox(
+            height: 48,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _CameraRoundButton(
+                    icon: widget.isFleetMode
+                        ? Icons.close
+                        : Icons.settings_outlined,
+                    onTap: widget.isFleetMode
+                        ? () => Navigator.pop(context)
+                        : (widget.onOpenSettings ?? () {}),
+                  ),
                 ),
-                child: const Icon(Icons.close, color: Colors.white, size: 24),
-              ),
-            )
-          else
-            // Settings icon in top-left for simple mode
-            GestureDetector(
-              onTap: widget.onOpenSettings ?? () {},
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Icon(Icons.settings_outlined, color: Colors.white, size: 24),
-              ),
-            ),
-          // Top bar badge: Category label in fleet mode, removed in simple mode
-          if (widget.isFleetMode)
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
+                if (showTitlePill && titleMaxWidth > 0)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: titleMaxWidth),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      alignment: Alignment.center,
                       child: Text(
-                        widget.category,
-                        style: const TextStyle(
+                        widget.isFleetMode
+                            ? widget.category
+                            : AppConstants.appName,
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: isTablet ? 16 : 14,
                           fontWeight: FontWeight.bold,
                         ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            )
-          else
-            const SizedBox(),
-
-          // Flash button
-          GestureDetector(
-            onTap: isConnected ? _toggleFlash : null,
-            child: Opacity(
-              opacity: isConnected ? 1.0 : 0.5,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white24),
-                ),
-              child: Row(
-                children: [
-                  Icon(_getFlashIcon(), color: Colors.amber, size: 20),
-                  const SizedBox(width: 4),
-                  Text(
-                    _getFlashLabel(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                  ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GestureDetector(
+                    onTap: isConnected ? _toggleFlash : null,
+                    child: Opacity(
+                      opacity: isConnected ? 1.0 : 0.5,
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _getFlashIcon(),
+                              color: Colors.amber,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _getFlashLabel(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -807,135 +811,147 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   Widget _buildBottomBarControls(BuildContext context, bool isConnected) {
+    final bool isTablet = Responsive.isTablet(context);
+    final double sideButtonSize = isTablet ? 64.0 : 60.0;
+    final double shutterSize = isTablet ? 88.0 : 84.0;
+    final double shutterInnerSize = isTablet ? 70.0 : 68.0;
+
     return Positioned(
-      bottom: 24,
-      left: 24,
-      right: 24,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left button: camera flip — available in both fleet and simple mode
-          GestureDetector(
-            onTap: isConnected ? _switchCamera : null,
-            child: Opacity(
-              opacity: isConnected ? 1.0 : 0.5,
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white24, width: 2),
-                ),
-              child: const Icon(
-                Icons.flip_camera_ios,
-                color: Colors.white,
-                size: 28,
-              ),
-            ),
-            ),
-          ),
-
-          // Shutter Button
-          GestureDetector(
-            onTap: isConnected ? _takePicture : null,
-            child: Opacity(
-              opacity: isConnected ? 1.0 : 0.5,
-              child: Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 4),
-                ),
-              child: Center(
-                child: Container(
-                  width: 68,
-                  height: 68,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
-            ),
-          ),
-
-          // Gallery Shortcut with Thumbnail
-          ValueListenableBuilder<bool>(
-            valueListenable: DatabaseService.isProcessingPhoto,
-            builder: (context, isProcessing, child) {
-              return GestureDetector(
-                onTap: isProcessing
-                    ? null
-                    : () {
-                        if (widget.onOpenGallery != null) {
-                          widget.onOpenGallery!();
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const GalleryScreen(),
-                            ),
-                          ).then((_) => _loadLastPhotoThumbnail());
-                        }
-                      },
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isProcessing ? Colors.white30 : Colors.white24,
-                      width: 2,
+      bottom: isTablet ? 30 : 24,
+      left: isTablet ? 30 : 24,
+      right: isTablet ? 30 : 24,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Left button: camera flip — available in both fleet and simple mode
+              GestureDetector(
+                onTap: isConnected ? _switchCamera : null,
+                child: Opacity(
+                  opacity: isConnected ? 1.0 : 0.5,
+                  child: Container(
+                    width: sideButtonSize,
+                    height: sideButtonSize,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white24, width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.flip_camera_ios,
+                      color: Colors.white,
+                      size: 28,
                     ),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _thumbnailFile != null && _thumbnailFile!.existsSync()
-                            ? Image.file(_thumbnailFile!, fit: BoxFit.cover)
-                            : const Icon(
-                                Icons.photo_library,
-                                color: Colors.white,
-                                size: 28,
-                              ),
-                        if (isProcessing)
-                          Container(
-                            color: Colors.black45,
-                            alignment: Alignment.center,
-                            child: const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                ),
+              ),
+
+              // Shutter Button
+              GestureDetector(
+                onTap: isConnected ? _takePicture : null,
+                child: Opacity(
+                  opacity: isConnected ? 1.0 : 0.5,
+                  child: Container(
+                    width: shutterSize,
+                    height: shutterSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: shutterInnerSize,
+                        height: shutterInnerSize,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Gallery Shortcut with Thumbnail
+              ValueListenableBuilder<bool>(
+                valueListenable: DatabaseService.isProcessingPhoto,
+                builder: (context, isProcessing, child) {
+                  return GestureDetector(
+                    onTap: isProcessing
+                        ? null
+                        : () {
+                            if (widget.onOpenGallery != null) {
+                              widget.onOpenGallery!();
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const GalleryScreen(),
+                                ),
+                              ).then((_) => _loadLastPhotoThumbnail());
+                            }
+                          },
+                    child: Container(
+                      width: sideButtonSize,
+                      height: sideButtonSize,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isProcessing ? Colors.white30 : Colors.white24,
+                          width: 2,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _thumbnailFile != null &&
+                                    _thumbnailFile!.existsSync()
+                                ? Image.file(_thumbnailFile!, fit: BoxFit.cover)
+                                : const Icon(
+                                    Icons.photo_library,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                            if (isProcessing)
+                              Container(
+                                color: Colors.black45,
+                                alignment: Alignment.center,
+                                child: const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   /// Zoom preset buttons: 0.5x · 1x · 2x
   Widget _buildZoomPresetButtons() {
+    final bool isTablet = Responsive.isTablet(context);
     final presets = [if (_minZoom <= 0.5) 0.5, 1.0, 2.0];
     return Positioned(
-      bottom: 120,
+      bottom: isTablet ? 132 : 120,
       left: 0,
       right: 0,
       child: Center(
@@ -945,7 +961,7 @@ class _CameraScreenState extends State<CameraScreen> {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.white12),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: presets.map((preset) {
@@ -953,17 +969,19 @@ class _CameraScreenState extends State<CameraScreen> {
               final isActive = (_currentZoom - clamped).abs() < 0.15;
               return GestureDetector(
                 onTap: () async {
-                  if (_controller == null || !_controller!.value.isInitialized)
+                  if (_controller == null ||
+                      !_controller!.value.isInitialized) {
                     return;
+                  }
                   final zoom = clamped;
                   await _controller!.setZoomLevel(zoom);
                   setState(() => _currentZoom = zoom);
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  margin: EdgeInsets.zero,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
@@ -1009,7 +1027,8 @@ class _CameraScreenState extends State<CameraScreen> {
       permission = await Geolocator.requestPermission();
     }
 
-    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
       if (mounted) {
         setState(() {
           _liveGps = 'Location permission required';
@@ -1109,19 +1128,25 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Widget _buildLiveWatermarkOverlay() {
     final size = MediaQuery.of(context).size;
+    final bool isTablet = Responsive.isTablet(context);
+    final double shortestSide = math.min(size.width, size.height);
+    final double horizontalMargin = isTablet ? 30.0 : 16.0;
+    final bool isCompactWatermark = shortestSide < 700;
 
-    // Always use the physical portrait width for perfect consistency
-    final double bannerWidth = size.width - 32;
+    final double bannerWidth = math.min(
+      size.width - (horizontalMargin * 2),
+      isTablet ? 640.0 : double.infinity,
+    );
 
     // Scale fonts/spacing relative to the narrow screen edge (390pt baseline).
-    final double scale = size.width / 390.0;
+    final double scale = shortestSide / 390.0;
     final double titleFs = (15.0 * scale).clamp(11.0, 20.0);
     final double bodyFs = (11.0 * scale).clamp(9.0, 15.0);
     final double smallFs = (9.5 * scale).clamp(7.5, 13.0);
     final double pad = (10.0 * scale).clamp(8.0, 16.0);
     final double iconSz = (13.0 * scale).clamp(11.0, 17.0);
     // Map thumbnail: fixed square, sized proportionally
-    final double mapSize = (size.width * 0.20).clamp(56.0, 88.0);
+    final double mapSize = (shortestSide * 0.20).clamp(56.0, 88.0);
 
     // Text column — built first so IntrinsicHeight can size the map to match.
     Widget textColumn = Column(
@@ -1140,11 +1165,17 @@ class _CameraScreenState extends State<CameraScreen> {
               height: 1.15,
             ),
           ),
-          SizedBox(height: pad * 0.2),
-          Text(
-            'Category: ${widget.category} | Name: ${widget.userName}',
-            style: TextStyle(color: Colors.white, fontSize: bodyFs, height: 1.2),
-          ),
+          if (!isCompactWatermark) ...[
+            SizedBox(height: pad * 0.2),
+            Text(
+              'Category: ${widget.category} | Name: ${widget.userName}',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: bodyFs,
+                height: 1.2,
+              ),
+            ),
+          ],
         ] else ...[
           Text(
             () {
@@ -1175,7 +1206,10 @@ class _CameraScreenState extends State<CameraScreen> {
               child: Text(
                 _liveAddress,
                 style: TextStyle(
-                    color: Colors.white, fontSize: bodyFs, height: 1.3),
+                  color: Colors.white,
+                  fontSize: bodyFs,
+                  height: 1.3,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1191,7 +1225,10 @@ class _CameraScreenState extends State<CameraScreen> {
               child: Text(
                 _liveGps,
                 style: TextStyle(
-                    color: Colors.white70, fontSize: smallFs, height: 1.3),
+                  color: Colors.white70,
+                  fontSize: smallFs,
+                  height: 1.3,
+                ),
               ),
             ),
           ],
@@ -1205,19 +1242,23 @@ class _CameraScreenState extends State<CameraScreen> {
               child: Text(
                 _liveTime,
                 style: TextStyle(
-                    color: Colors.white70, fontSize: smallFs, height: 1.3),
+                  color: Colors.white70,
+                  fontSize: smallFs,
+                  height: 1.3,
+                ),
               ),
             ),
           ],
         ),
-        if (!widget.isFleetMode) ...[
+        if (!widget.isFleetMode && !isCompactWatermark) ...[
           SizedBox(height: pad * 0.25),
           Text(
             'GPS Camera - GeoProof',
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: smallFs,
-                height: 1.3),
+              color: Colors.white.withValues(alpha: 0.5),
+              fontSize: smallFs,
+              height: 1.3,
+            ),
           ),
         ],
       ],
@@ -1265,7 +1306,7 @@ class _CameraScreenState extends State<CameraScreen> {
     );
 
     // Bottom offset: proportion of screen height (clears bottom controls).
-    final double bottomOffset = size.height * 0.19;
+    final double bottomOffset = isTablet ? 220.0 : size.height * 0.19;
 
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 300),
@@ -1279,12 +1320,38 @@ class _CameraScreenState extends State<CameraScreen> {
                 ? (size.height - bannerWidth) / 2
                 : null),
       left: _uiQuarterTurns == 0 || _uiQuarterTurns == 2
-          ? 16
-          : (_uiQuarterTurns == 1 ? 16 : null),
+          ? 0
+          : (_uiQuarterTurns == 1 ? horizontalMargin : null),
       right: _uiQuarterTurns == 0 || _uiQuarterTurns == 2
-          ? 16
-          : (_uiQuarterTurns == 3 ? 16 : null),
-      child: RotatedBox(quarterTurns: _uiQuarterTurns, child: banner),
+          ? 0
+          : (_uiQuarterTurns == 3 ? horizontalMargin : null),
+      child: Center(
+        child: RotatedBox(quarterTurns: _uiQuarterTurns, child: banner),
+      ),
+    );
+  }
+}
+
+class _CameraRoundButton extends StatelessWidget {
+  const _CameraRoundButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.5),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
+      ),
     );
   }
 }
