@@ -155,7 +155,9 @@ class _SplashScreenState extends State<SplashScreen>
         await prefs.setString(AppConstants.prefsAppModeKey, AppConstants.modeFleet);
         targetRoute = '/home';
       } else {
-        targetRoute = '/mode-select';
+        // Brand-new install: default to simple mode, camera immediately.
+        await prefs.setString(AppConstants.prefsAppModeKey, AppConstants.modeSimple);
+        targetRoute = '/simple-camera';
       }
     } else if (appMode == AppConstants.modeSimple) {
       targetRoute = userName != null ? '/simple-camera' : '/simple-setup';

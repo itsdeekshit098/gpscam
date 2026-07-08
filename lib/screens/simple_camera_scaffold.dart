@@ -55,6 +55,9 @@ class _SimpleCameraScaffoldState extends State<SimpleCameraScaffold> {
           MaterialPageRoute(builder: (_) => const SettingsScreen()),
         ).then((_) => _loadUserInfo()); // Reload name if changed in settings
       },
+      onSwitchToBusinessMode: () {
+        Navigator.pushNamed(context, '/mode-select');
+      },
     );
   }
 }

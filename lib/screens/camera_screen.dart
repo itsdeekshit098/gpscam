@@ -28,6 +28,7 @@ class CameraScreen extends StatefulWidget {
   final bool isFleetMode;
   final VoidCallback? onOpenGallery; // used by SimpleCameraScaffold
   final VoidCallback? onOpenSettings; // used by SimpleCameraScaffold
+  final VoidCallback? onSwitchToBusinessMode; // used by SimpleCameraScaffold; null in fleet mode
 
   const CameraScreen({
     Key? key,
@@ -37,6 +38,7 @@ class CameraScreen extends StatefulWidget {
     this.isFleetMode = true,
     this.onOpenGallery,
     this.onOpenSettings,
+    this.onSwitchToBusinessMode,
   }) : super(key: key);
 
   @override
@@ -675,7 +677,7 @@ class _CameraScreenState extends State<CameraScreen> {
       right: isTablet ? 30 : 16,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final double reservedSideSpace = isTablet ? 320.0 : 132.0;
+          final double reservedSideSpace = isTablet ? 320.0 : 185.0;
           final double titleMaxWidth = math.min(
             isTablet ? 560.0 : 420.0,
             math.max(0.0, constraints.maxWidth - reservedSideSpace),
@@ -688,13 +690,26 @@ class _CameraScreenState extends State<CameraScreen> {
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: _CameraRoundButton(
-                    icon: widget.isFleetMode
-                        ? Icons.close
-                        : Icons.settings_outlined,
-                    onTap: widget.isFleetMode
-                        ? () => Navigator.pop(context)
-                        : (widget.onOpenSettings ?? () {}),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _CameraRoundButton(
+                        icon: widget.isFleetMode
+                            ? Icons.close
+                            : Icons.settings_outlined,
+                        onTap: widget.isFleetMode
+                            ? () => Navigator.pop(context)
+                            : (widget.onOpenSettings ?? () {}),
+                      ),
+                      if (!widget.isFleetMode &&
+                          widget.onSwitchToBusinessMode != null) ...[
+                        const SizedBox(width: 8),
+                        _CameraRoundButton(
+                          icon: Icons.business_center_outlined,
+                          onTap: widget.onSwitchToBusinessMode!,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 if (showTitlePill && titleMaxWidth > 0)
@@ -949,7 +964,11 @@ class _CameraScreenState extends State<CameraScreen> {
   /// Zoom preset buttons: 0.5x · 1x · 2x
   Widget _buildZoomPresetButtons() {
     final bool isTablet = Responsive.isTablet(context);
-    final presets = [if (_minZoom <= 0.5) 0.5, 1.0, 2.0];
+    final presets = [
+      if (_minZoom <= 0.5) 0.5,
+      1.0,
+      if (_maxZoom >= 2.0) 2.0,
+    ];
     return Positioned(
       bottom: isTablet ? 132 : 120,
       left: 0,
@@ -968,14 +987,14 @@ class _CameraScreenState extends State<CameraScreen> {
               final clamped = preset.clamp(_minZoom, _maxZoom);
               final isActive = (_currentZoom - clamped).abs() < 0.15;
               return GestureDetector(
-                onTap: () async {
+                onTap: () {
                   if (_controller == null ||
                       !_controller!.value.isInitialized) {
                     return;
                   }
                   final zoom = clamped;
-                  await _controller!.setZoomLevel(zoom);
-                  setState(() => _currentZoom = zoom);
+                  setState(() => _currentZoom = zoom); // update highlight immediately
+                  _controller!.setZoomLevel(zoom);
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -1196,11 +1215,11 @@ class _CameraScreenState extends State<CameraScreen> {
             ),
           ),
         ],
-        SizedBox(height: pad * 0.35),
+        SizedBox(height: pad * 0.4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.location_on, color: Colors.white70, size: iconSz),
+            Icon(Icons.location_on, color: const Color(0xFFFFB300), size: iconSz),
             SizedBox(width: pad * 0.35),
             Expanded(
               child: Text(
@@ -1264,12 +1283,24 @@ class _CameraScreenState extends State<CameraScreen> {
       ],
     );
 
-    // Map thumbnail — fixed square, sized proportionally but capped.
-    Widget mapThumb = ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: SizedBox(
-        width: mapSize,
-        height: mapSize,
+    // Map thumbnail — fixed square, sized proportionally but capped, with a
+    // subtle ring + shadow so it reads as a distinct "chip" against the photo.
+    Widget mapThumb = Container(
+      width: mapSize,
+      height: mapSize,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(7.5),
         child: _mapTileBytes != null
             ? Image.memory(
                 _mapTileBytes!,
@@ -1290,15 +1321,36 @@ class _CameraScreenState extends State<CameraScreen> {
 
     Widget banner = Container(
       width: bannerWidth,
-      padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad * 0.9),
+      padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.62),
-        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.black.withValues(alpha: 0.68),
+            Colors.black.withValues(alpha: 0.56),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           mapThumb,
+          SizedBox(width: pad),
+          Container(
+            width: 1,
+            height: mapSize * 0.85,
+            color: Colors.white.withValues(alpha: 0.14),
+          ),
           SizedBox(width: pad),
           Expanded(child: textColumn),
         ],
