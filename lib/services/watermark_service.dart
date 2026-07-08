@@ -38,6 +38,7 @@ class WatermarkService {
     required DateTime verifiedTime,
     bool isFleetMode = true,
     Uint8List? mapTileBytes,
+    bool showAuthenticitySeal = true,
   }) async {
     // 1. Read original file bytes
     final Uint8List bytes = await imageFile.readAsBytes();
@@ -222,6 +223,41 @@ class WatermarkService {
     
     if (!isFleetMode) {
       drawText('GPS Camera - GeoProof', smallFontSize, whiteColor.withValues(alpha: 0.5), FontWeight.normal);
+    }
+
+    // 5b. Subtle authenticity seal — a faint checkmark badge in the bottom-right
+    // corner of the photo, independent of the banner, so it bakes into every
+    // capture as a low-key "this came from GeoProof" mark.
+    if (showAuthenticitySeal) {
+      final double sealRadius = shortEdge * 0.045;
+      final double sealMargin = shortEdge * 0.035;
+      final Offset sealCenter = Offset(
+        width - sealRadius - sealMargin,
+        height - sealRadius - sealMargin,
+      );
+
+      final sealPaint = Paint()
+        ..color = Colors.black.withValues(alpha: 0.35)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(sealCenter, sealRadius, sealPaint);
+
+      final sealIconPainter = TextPainter(
+        text: TextSpan(
+          text: String.fromCharCode(Icons.verified.codePoint),
+          style: TextStyle(
+            fontSize: sealRadius,
+            fontFamily: Icons.verified.fontFamily,
+            package: Icons.verified.fontPackage,
+            color: Colors.white.withValues(alpha: 0.55),
+          ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      );
+      sealIconPainter.layout();
+      sealIconPainter.paint(
+        canvas,
+        sealCenter - Offset(sealIconPainter.width / 2, sealIconPainter.height / 2),
+      );
     }
 
     // 6. Convert recorder to ui.Image

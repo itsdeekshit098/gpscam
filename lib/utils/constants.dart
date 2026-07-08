@@ -47,6 +47,7 @@ class AppConstants {
   static const String prefsCompanyNameKey = 'company_name';  // fleet: company name
   static const String prefsUserNameKey = 'user_name';        // simple: user name (optional)
   static const String prefsUserCompanyKey = 'user_company';  // simple: company (optional)
+  static const String prefsShowAuthenticitySealKey = 'show_authenticity_seal'; // bake subtle verified seal into photos
 
   static const String dbName = 'gpscam.db';
   static const String dbPhotosTable = 'photos';

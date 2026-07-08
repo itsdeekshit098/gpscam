@@ -20,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _fleetUserName = '';
   String _fleetCompany = '';
   bool _isLoading = true;
+  bool _showAuthenticitySeal = true;
 
   @override
   void initState() {
@@ -41,8 +42,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _fleetUserName =
           prefs.getString(AppConstants.prefsFleetUserNameKey) ?? '';
       _fleetCompany = prefs.getString(AppConstants.prefsCompanyNameKey) ?? '';
+      _showAuthenticitySeal =
+          prefs.getBool(AppConstants.prefsShowAuthenticitySealKey) ?? true;
       _isLoading = false;
     });
+  }
+
+  Future<void> _setShowAuthenticitySeal(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.prefsShowAuthenticitySealKey, value);
+    if (!mounted) return;
+    setState(() => _showAuthenticitySeal = value);
   }
 
   void _showEditDialog({
@@ -603,6 +613,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               ),
                                             ),
                                           ),
+                                          const SizedBox(height: 24),
+                                          const _SectionHeader(
+                                            title: 'Photo Authenticity',
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Container(
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: const Color(
+                                                    0xFF143767,
+                                                  ).withAlpha(12),
+                                                  blurRadius: 18,
+                                                  offset: const Offset(0, 8),
+                                                ),
+                                              ],
+                                            ),
+                                            child: ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              child: Column(
+                                                children: [
+                                                  _SettingsGroupTile(
+                                                    icon: Icons
+                                                        .verified_outlined,
+                                                    iconColor: const Color(
+                                                      0xFF0876F7,
+                                                    ),
+                                                    iconBgColor: const Color(
+                                                      0xFFE8F2FF,
+                                                    ),
+                                                    title:
+                                                        'Authenticity Seal',
+                                                    value:
+                                                        'Bakes a subtle verified mark into every photo',
+                                                    onTap: () =>
+                                                        _setShowAuthenticitySeal(
+                                                          !_showAuthenticitySeal,
+                                                        ),
+                                                    trailing: Switch(
+                                                      value:
+                                                          _showAuthenticitySeal,
+                                                      onChanged:
+                                                          _setShowAuthenticitySeal,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
                                         ]),
                                       ),
                                     ),
@@ -733,6 +796,7 @@ class _SettingsGroupTile extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onTap,
+    this.trailing,
   });
 
   final IconData icon;
@@ -741,6 +805,7 @@ class _SettingsGroupTile extends StatelessWidget {
   final String title;
   final String value;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -782,11 +847,12 @@ class _SettingsGroupTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF8A96A7),
-                size: 24,
-              ),
+              trailing ??
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF8A96A7),
+                    size: 24,
+                  ),
             ],
           ),
         ),
